@@ -1,6 +1,6 @@
 # Cài bộ skill BA cho dự án
 
-Nếu chỉ cần phân tích nghiệp vụ và viết SRS, hoàn thành **bước 1**. Làm thêm **bước 2** khi lấy yêu cầu từ JIRA và **bước 3** khi tạo hoặc cập nhật PBI trên GitHub. Các ví dụ lệnh dùng Bash. Trên Windows, có thể chạy trong Git Bash tại thư mục gốc của dự án.
+Nếu chỉ cần phân tích nghiệp vụ và viết SRS, hoàn thành **mục 1**. Nếu dùng Jira cho YCPT, xem **mục 2**. Nếu dùng GitHub để theo dõi PBI, xem **mục 3** hoặc dùng prompt tự động ở **mục 4**. Nếu tạm dùng GitHub thay Jira cho cả luồng YCPT → PBI, xem [mục 5 để cấu hình hai Project](#5-thiết-lập-và-vận-hành-hai-project-ycpt-và-ba-pbi). Các ví dụ Bash có thể chạy bằng Git Bash trên Windows.
 
 ## 1. Cài skill cho agent
 
@@ -9,7 +9,7 @@ Nếu mở trực tiếp repo bộ skill, các thư mục đã đúng vị trí.
 | Agent | Thư mục cần chép từ repo này | Cách kiểm tra trong một phiên mới |
 |---|---|---|
 | Claude Code | Chạy script cài trực tiếp các thư mục từ `.agents/skills/` vào `.claude/skills/` của dự án đích. | Gõ `/ba-write-srs`, chọn skill và nhập “Liệt kê bốn mục chính của mẫu SRS”. [Tài liệu Claude Code](https://code.claude.com/docs/en/skills) |
-| Codex | Chép 9 thư mục `ba-*` trong `.agents/skills/` vào `.agents/skills/` của dự án đích. | Nhập `$ba-write-srs Liệt kê bốn mục chính của mẫu SRS.` [Tài liệu Codex](https://learn.chatgpt.com/docs/build-skills) |
+| Codex | Chép các thư mục `ba-*` trong `.agents/skills/` vào `.agents/skills/` của dự án đích. | Nhập `$ba-write-srs Liệt kê bốn mục chính của mẫu SRS.` [Tài liệu Codex](https://learn.chatgpt.com/docs/build-skills) |
 | Antigravity | Dùng cùng thư mục `.agents/skills/` như Codex. Nếu đã cài cho Codex trong dự án này, mở luôn dự án bằng Antigravity. | Nhập `/ba-write-srs Liệt kê bốn mục chính của mẫu SRS.` [Tài liệu Antigravity](https://antigravity.google/docs/skills/) |
 
 Ví dụ chép từ Git Bash. Chạy trong **dự án đích** và thay giá trị `BUNDLE` bằng đường dẫn đến bản tải về. Tùy chọn `-i` cho phép xem xét khi gặp file trùng tên.
@@ -45,42 +45,42 @@ python (Join-Path $bundle 'scripts/install-skills.py') --agent claude --target .
 
 Kết quả mong đợi khi gọi thử là bốn mục **Mục đích**, **Yêu cầu nghiệp vụ**, **Giải pháp phần mềm** và **Yêu cầu hiệu năng, bảo mật**. Nếu agent chưa nhận skill, kiểm tra `.claude/skills/ba-write-srs/SKILL.md` cho Claude Code hoặc `.agents/skills/ba-write-srs/SKILL.md` cho Codex và Antigravity. Sau đó mở phiên mới.
 
-## 2. Kết nối JIRA cho `ba-jira`
+## 2. Kết nối Jira cho `ba-jira`
 
-### Chọn endpoint và thông tin đăng nhập
+Dùng cùng một bản [ba-jira](.agents/skills/ba-jira/SKILL.md) cho các dự án. Mỗi dự án khai báo kết nối, tiêu chí lọc và trường ghi chú riêng trong biến môi trường hoặc `.agents/jira.env` ở gốc dự án.
 
-| Môi trường | Cấu hình trong dự án đích |
+### Chọn loại Jira và cách xác thực
+
+| Môi trường | Cấu hình |
 |---|---|
-| Jira Data Center | Skill đang gọi `GET /rest/api/2/search`. Dùng URL gốc của Jira, gồm cả tiền tố như `/jira` nếu có. Cấu hình hiện tại dùng Basic Auth với `tên-đăng-nhập:mật-khẩu` khi quản trị viên cho phép. Nếu tổ chức chỉ cấp PAT dạng Bearer, cần đổi phần xác thực trong hai lệnh curl của skill sang Bearer. [Xác thực Jira Data Center](https://developer.atlassian.com/server/jira/platform/basic-authentication/) |
-| Jira Cloud | Dùng `email-Atlassian:API-token`. Với token không có scope, dùng URL site dạng `https://ten-site.atlassian.net`. Với token có scope, dùng `https://api.atlassian.com/ex/jira/<cloudId>` và cấp quyền đọc cho các API sử dụng. Trong bản skill của **dự án đích**, đổi các URL tìm kiếm từ `/rest/api/2/search?` sang `/rest/api/2/search/jql?`, gồm cả lệnh thử lại. Các link để BA mở trên trình duyệt vẫn dùng URL site. [API token của Atlassian](https://support.atlassian.com/atlassian-account/docs/manage-api-tokens-for-your-atlassian-account/) · [API tìm kiếm Jira Cloud](https://developer.atlassian.com/cloud/jira/platform/rest/v2/api-group-issue-search/) |
+| Jira Cloud | Đặt `JIRA_KIND=cloud` và dùng `JIRA_CRED='email-Atlassian:API-token'`. Với token không có scope, dùng URL site làm `JIRA_URL`. Với token có scope, dùng `JIRA_URL='https://api.atlassian.com/ex/jira/<cloudId>'` và đặt `JIRA_WEB_URL` thành URL site. Tài khoản/token cần quyền đọc các yêu cầu, bộ lọc và trường được dùng. [API token Atlassian](https://support.atlassian.com/atlassian-account/docs/manage-api-tokens-for-your-atlassian-account/) · [API tìm kiếm Jira Cloud](https://developer.atlassian.com/cloud/jira/platform/rest/v2/api-group-issue-search/) |
+| Jira Data Center | Đặt `JIRA_KIND=data-center` và dùng URL Jira, gồm cả tiền tố như `/jira` nếu có. Dùng `JIRA_TOKEN` cho PAT Bearer hoặc `JIRA_CRED='tài-khoản:mật-khẩu'` nếu quản trị viên cho phép Basic Auth. Khi có cả hai biến, skill dùng `JIRA_TOKEN`. [Xác thực Jira Data Center](https://developer.atlassian.com/server/jira/platform/basic-authentication/) |
 
-### Khai báo cấu hình
+### Cấu hình bộ lọc, ghi chú và quy tắc review
 
-1. Dùng tài khoản có quyền xem bộ lọc đã lưu, dự án và các issue cần đọc. Mở bộ lọc trong Jira bằng chính tài khoản đó để lấy ID và xác nhận kết quả.
-2. Skill hiện dùng filter `29384` và trường ghi chú `customfield_10206`. Nếu dự án dùng giá trị khác, thay các lần xuất hiện tương ứng trong [ba-jira/SKILL.md](.agents/skills/ba-jira/SKILL.md). Có thể tra ID trường qua `GET /rest/api/2/field`. Khi trường ghi chú rỗng, skill đọc bình luận cuối.
-3. Trong dự án đích, thêm dòng `/.agents/jira.env` vào `.gitignore` trước khi lưu thông tin đăng nhập. Tạo `.agents/jira.env` ở dạng UTF-8 với xuống dòng LF, mỗi biến một dòng như ví dụ. Điền giá trị thật cục bộ. Skill cũng chấp nhận hai biến này từ môi trường của tiến trình agent.
+1. Dùng tài khoản có quyền xem Issue và bộ lọc. Mở bộ lọc bằng tài khoản đó để xác nhận kết quả và lấy ID. Có thể dùng JQL của dự án thay bộ lọc đã lưu. Chọn tiêu chí thể hiện **YCPT đã làm rõ nhưng chưa có giải pháp**.
+2. Trong dự án đích, thêm `/.agents/jira.env` vào `.gitignore` rồi tạo file `.agents/jira.env` ở dạng UTF-8, xuống dòng LF và khai báo mỗi biến trên một dòng theo cú pháp Bash. Chỉ điền thông tin xác thực ở máy chạy agent.
+3. Dùng `JIRA_NOTES_FIELD` nếu dự án có trường ghi chú riêng. Tra ID trong Jira hoặc qua `GET /rest/api/2/field`. Khi chưa khai báo trường hoặc giá trị rỗng, skill đọc mô tả Issue, rồi tới bình luận cuối khi cần. Đặt `BA_QUALITY_RULES_FILE` nếu dự án có quy tắc review riêng.
+
+Ví dụ cho Jira Cloud dùng token không có scope. Thay các giá trị bằng cấu hình của dự án.
 
 ```dotenv
-JIRA_URL='https://jira.example.org'
-JIRA_CRED='tai-khoan:thong-tin-xac-thuc'
+JIRA_KIND='cloud'
+JIRA_URL='https://example-team.atlassian.net'
+JIRA_CRED='ba@example.org:YOUR_API_TOKEN'
+JIRA_FILTER_ID='12345'
+# JIRA_JQL='project = DEMO AND status = "Đã làm rõ" AND (labels IS EMPTY OR labels NOT IN ("co-giai-phap"))'
+# JIRA_NOTES_FIELD='customfield_12345'
+# BA_QUALITY_RULES_FILE='docs/ba-quality-rules.md'
 ```
 
-### Kiểm tra bằng truy vấn đọc
+Với Data Center dùng PAT, đặt `JIRA_KIND='data-center'`, URL tương ứng và `JIRA_TOKEN='YOUR_PAT'`. Với Cloud dùng token có scope, giữ Basic Auth qua `JIRA_CRED` và điền URL API Gateway cùng URL site như bảng trên. Nếu đặt cả `JIRA_JQL` và `JIRA_FILTER_ID`, skill dùng JQL. Khi cần đổi tiêu chí cho một lần chạy, cung cấp JQL hoặc ID bộ lọc ngay trong prompt.
 
-Chạy ở gốc dự án. Đổi đường dẫn tìm kiếm theo bảng trên, cùng ID filter và trường ghi chú theo dự án. Phép thử đầu xác nhận tài khoản đã đăng nhập; phép thử sau xác nhận filter truy cập được.
+### Kiểm tra từ agent
 
-```bash
-source .agents/jira.env
-curl -fsS -u "$JIRA_CRED" "$JIRA_URL/rest/api/2/myself"
+Gọi `/ba-jira` trong Claude Code hoặc Antigravity, hoặc `$ba-jira` trong Codex, rồi nhập “Dùng cấu hình Jira của dự án, lấy danh sách YCPT đã làm rõ và chưa có giải pháp. Hiển thị danh sách và chờ tôi chọn mã.”
 
-SEARCH_PATH='/rest/api/2/search'  # Jira Cloud: /rest/api/2/search/jql
-curl -fsS -u "$JIRA_CRED" --get "$JIRA_URL$SEARCH_PATH" \
-  --data-urlencode 'jql=filter=29384' \
-  --data-urlencode 'fields=key,summary,customfield_10206,comment,status' \
-  --data-urlencode 'maxResults=1'
-```
-
-Kết quả tìm kiếm có mảng `issues`. Mảng rỗng có thể do bộ lọc chưa có kết quả đối với tài khoản này. Với lỗi `401`, kiểm tra cặp tài khoản và thông tin xác thực. Với lỗi filter, kiểm tra ID và quyền chia sẻ. Khi truy vấn đã chạy được, gọi `ba-jira` với yêu cầu “Lấy danh sách yêu cầu và chờ tôi chọn mã”.
+Skill chọn endpoint theo `JIRA_KIND` và đọc đủ các trang trước khi báo tổng số. Đối chiếu kết quả với bộ lọc chạy trên Jira bằng cùng tài khoản. Nếu gặp `401` hoặc `403`, kiểm tra xác thực và quyền truy cập. Nếu Jira trả mảng `issues` rỗng, kiểm tra tiêu chí JQL và quyền xem dự án.
 
 ## 3. Kết nối GitHub Issues và GitHub Projects
 
@@ -132,6 +132,8 @@ Nếu CLI đọc được Issue nhưng không thấy Project, kiểm tra riêng 
 
 ## 4. Tự động cài và kết nối GitHub bằng agent
 
+Các prompt A–C trong mục này cấu hình **Project BA-PBI**. Nếu cần tạo thêm Project **YCPT** để thay Jira, dùng prompt ở mục 5.
+
 Mở **dự án đích** trong Codex, Antigravity hoặc Claude Code rồi dán một trong các prompt bên dưới vào khung chat. Nếu dự án chưa có bộ skill, đưa đường dẫn đến bản tải về của `ba-skills`. Agent cài theo mục 1 và kiểm tra các đường dẫn trước khi cấu hình GitHub. Nếu dự án đã có skill, agent dùng bản hiện có và giữ các tùy chỉnh của dự án.
 
 ### Đăng nhập trên máy hoặc tài khoản mới
@@ -179,4 +181,87 @@ Hãy đọc mục 4 trong SETUP.md của bộ ba-skills. Nếu chưa có skill, 
 Tạo trường Iteration với ba sprint 14 ngày, bắt đầu từ <YYYY-MM-DD>, đặt tên Sprint 01 đến Sprint 03. Tạo Priority kiểu Number và nhãn PBI, BA. Lưu cấu hình Project mới vào các skill theo luồng 6 bước.
 
 Sau khi thiết lập xong, dùng ba-insert-pbi chuẩn bị Issue <tiêu đề>, lấy mô tả từ <đường dẫn file SRS hoặc nội dung yêu cầu>, gán Sprint 01 và ưu tiên 2. Hiển thị bản xem trước để tôi xác nhận. Sau khi tạo Issue, kiểm tra nó đã nằm trong đúng Project và gửi lại hai URL.
+```
+
+## 5. Trường hợp không có tài khoản JIRA: Thay bằng Github Project - Thiết lập và vận hành hai Project "YCPT" và "BA-PBI"
+
+### 5.1. Tạo hoặc chọn hai Project
+
+1. Cài bộ skill theo mục 1. Kiểm tra dự án đích có `ba-github-ycpt/SKILL.md` trong thư mục skill của agent. Bật Issues trên repository sẽ chứa YCPT và PBI, rồi xác thực `gh` theo mục 3. Agent cần quyền đọc Project YCPT và repository để phân tích yêu cầu. Tài khoản tạo PBI cần thêm quyền tạo Issue và ghi vào BA-PBI.
+2. Trong **Projects** của tài khoản hoặc tổ chức sở hữu repository, tạo hai Project **YCPT** và **BA-PBI** hoặc dùng lại hai Project đã có. Có thể tạo bằng nút **New project** hoặc lệnh ở dưới. Ghi lại URL và số thực tế của từng Project. [Tạo GitHub Project](https://docs.github.com/en/issues/planning-and-tracking-with-projects/creating-projects/creating-a-project)
+3. Vào **Projects → Link a project** ở repository để thêm hai Project vào danh sách của repo. Trong **Settings** của mỗi Project, chọn cùng repository ở **Default repository** nếu muốn Issues tạo từ giao diện Project tự vào repo đó. Người dùng vẫn cần quyền xem từng Project. [Liên kết và chọn repository mặc định](https://docs.github.com/en/issues/planning-and-tracking-with-projects/managing-your-project/adding-your-project-to-a-repository)
+
+```bash
+PROJECT_OWNER='example-team'
+gh project list --owner "$PROJECT_OWNER"
+
+# Chỉ chạy lệnh tạo tương ứng khi chưa có Project dùng được.
+gh project create --owner "$PROJECT_OWNER" --title 'YCPT' --format json
+gh project create --owner "$PROJECT_OWNER" --title 'BA-PBI' --format json
+```
+
+### 5.2. Cấu hình trường, nhãn và view
+
+Tạo nhãn `YCPT`, `Đã có giải pháp` và `PBI` trong repository qua **Issues → Labels**. Dùng nhãn `YCPT` trên Issue yêu cầu gốc và `PBI` trên Issue triển khai. Các trạng thái dưới đây là quy ước mẫu. Nếu team đã có cách đặt tên riêng, dùng tên thực tế trong view và prompt.
+
+| Project | Trường và trạng thái mẫu | View cần lưu |
+|---|---|---|
+| **YCPT** | `Status` gồm `Mới`, `Cần làm rõ`, `Đã làm rõ`, `Đã bàn giao`. Dùng nhãn `Đã có giải pháp` sau khi BA duyệt giải pháp. | **Chờ phân tích** lọc `is:issue is:open label:YCPT status:"Đã làm rõ" -label:"Đã có giải pháp"`. **Toàn bộ YCPT** lọc `label:YCPT` và nhóm theo `Status`. |
+| **BA-PBI** | `Status` gồm `Todo`, `In Progress`, `Done`. Thêm `Iteration` kiểu **Iteration** để tạo `Round 01`, `Round 02` theo lịch của nhóm. Dùng `Priority` kiểu **Number** với mức 1–4 hoặc **Single select** với ánh xạ đã thống nhất. Hiển thị thêm `Assignees`. | **Backlog** lọc `label:PBI no:iteration`. **Round hiện tại** lọc `label:PBI iteration:@current` và nhóm theo `Status`. **Theo Round** dùng bảng nhóm theo `Iteration`. |
+
+Trong mỗi Project, mở view dạng bảng hoặc board, nhập bộ lọc ở thanh lọc và lưu view. Có thể thêm `repo:OWNER/REPO` vào bộ lọc nếu Project chứa Issues từ nhiều repository. [Bộ lọc Project](https://docs.github.com/en/issues/planning-and-tracking-with-projects/customizing-views-in-your-project/filtering-projects)
+
+Nếu muốn YCPT tự vào Project, mở **Workflows → Auto-add to project** của YCPT, chọn repository và dùng `is:issue label:YCPT`. Với YCPT đã tồn tại, thêm các Issue vào Project một lần. Skill `ba-insert-pbi` tự thêm PBI vào Project đích, còn PBI tạo thủ công có thể được thêm từ **Projects** trên chính Issue. [Tự động thêm item](https://docs.github.com/en/issues/planning-and-tracking-with-projects/automating-your-project/adding-items-automatically)
+
+### 5.3. Gọi skill với đúng Project
+
+Nếu nhóm chọn dùng một Project, dùng cùng URL cho nguồn YCPT và đích PBI. Lưu hai nhóm view với nhãn riêng và giữ các trường `Iteration`, `Priority` để theo dõi PBI.
+
+| Thao tác | Cấu hình dùng khi gọi |
+|---|---|
+| Đọc đầu vào với `ba-github-ycpt` | Truyền **URL Project YCPT** và điều kiện của view **Chờ phân tích**. Ví dụ Project YCPT có số `12`. |
+| Tạo PBI với `ba-insert-pbi` | Đặt `REPO` là repository chứa Issues. Đặt `PROJECT_OWNER` và `PROJECT_NUMBER` mặc định theo **BA-PBI**, ví dụ `example-team` và `13`. Dùng đúng tên Round đã tạo trong trường `Iteration`. Gắn nhãn `PBI` theo cách ở mục 4 để Issue xuất hiện trong các view lọc theo nhãn. |
+| Đọc hoặc cập nhật PBI với `ba-full-pbi` hoặc `ba-update-pbi` | Truyền URL Issue PBI hoặc mã đầy đủ như `example-team/example-app#51`. |
+
+Xác minh bằng lệnh đọc. Thay các giá trị ví dụ bằng thông tin của dự án.
+
+```bash
+REPO='example-team/example-app'
+PROJECT_OWNER='example-team'
+YCPT_PROJECT_NUMBER=12
+PBI_PROJECT_NUMBER=13
+YCPT_QUERY='is:issue is:open label:YCPT status:"Đã làm rõ" -label:"Đã có giải pháp"'
+
+gh repo view "$REPO" --json nameWithOwner,hasIssuesEnabled
+gh project view "$YCPT_PROJECT_NUMBER" --owner "$PROJECT_OWNER" --format json
+gh project field-list "$PBI_PROJECT_NUMBER" --owner "$PROJECT_OWNER" --format json
+gh project item-list "$YCPT_PROJECT_NUMBER" --owner "$PROJECT_OWNER" --query "$YCPT_QUERY" --limit 20 --format json
+```
+
+Kiểm tra Project đầu tiên có tên **YCPT** và BA-PBI có đủ `Iteration` và `Priority`. So sánh kết quả truy vấn thử với các Issue đang hiện trong view **Chờ phân tích**. Nếu CLI hoặc máy chủ chưa hỗ trợ `--query`, dùng view trên GitHub để đối chiếu và dùng cách đọc qua GraphQL trong skill. [Lệnh liệt kê item của Project](https://cli.github.com/manual/gh_project_item-list)
+
+### 5.4. Theo dõi từ yêu cầu đến Round
+
+| Giai đoạn | Người thực hiện và thao tác | Theo dõi ở đâu |
+|---|---|---|
+| Tiếp nhận | Người gửi tạo Issue có nhãn `YCPT`, mô tả vấn đề, đối tượng và kết quả mong muốn. BA kiểm tra Issue đã vào Project. | **YCPT → Toàn bộ YCPT** |
+| Làm rõ | BA ghi nội dung xác nhận vào mô tả hoặc bình luận và đặt trạng thái `Đã làm rõ` khi đủ thông tin. | **YCPT → Chờ phân tích** |
+| Phân tích và duyệt | BA chạy `ba-github-ycpt`, chọn mã, đọc giải pháp sơ bộ tại `.agents/ycpt/` và tiếp tục đến SRS nếu cần. Khi đã duyệt giải pháp, BA gắn nhãn `Đã có giải pháp` để Issue rời view **Chờ phân tích**. | **YCPT**, Issue nguồn và file giải pháp hoặc SRS |
+| Bàn giao | Sau khi xác nhận, tạo PBI trong **BA-PBI** với SRS, ưu tiên, người thực hiện nếu đã có và Round triển khai. PBI chứa link về YCPT nguồn. BA có thể ghi lại các link PBI trong YCPT và chuyển `Đã bàn giao` khi đã tạo đủ hạng mục. | **YCPT** và **BA-PBI** |
+| Triển khai và chốt Round | Đội phát triển cập nhật `Status` và người thực hiện trên PBI. Cuối Round, đối chiếu các PBI đã hoàn tất và thống nhất Round mới cho phần còn lại. BA kiểm tra các PBI liên quan trước khi đóng YCPT nguồn. | **BA-PBI → Round hiện tại** và **Theo Round** |
+
+### Prompt tự động cho mô hình hai Project
+
+```text
+Cài bộ ba-skills cho <Claude Code / Codex / Antigravity> vào dự án đang mở nếu chưa có. Dùng SETUP.md mục 5 để cấu hình repository <owner>/<repo> và hai GitHub Project cùng owner <owner>.
+
+Dùng lại hoặc tạo Project YCPT và BA-PBI, liên kết cả hai vào repository. Tạo nhãn YCPT, Đã có giải pháp và PBI nếu thiếu. Cấu hình Status và các view theo mục 5.2. Với BA-PBI, tạo Round 01 và Round 02 theo chu kỳ <số ngày>, bắt đầu từ <YYYY-MM-DD>, và dùng Priority kiểu Number.
+
+Dùng Project YCPT làm nguồn cho ba-github-ycpt và BA-PBI làm đích mặc định cho ba-insert-pbi. Kiểm tra cấu hình rồi báo URL của từng Project, bộ lọc YCPT và lệnh gọi skill mẫu. Chỉ thực hiện phần cài đặt, cấu hình và kiểm tra.
+```
+
+Sau khi cài xong, có thể dùng mẫu sau. Trong Codex, đổi `/ba-github-ycpt` thành `$ba-github-ycpt`.
+
+```text
+/ba-github-ycpt Dùng Project YCPT <URL YCPT>, lọc Issue mở có nhãn YCPT, Status “Đã làm rõ” và chưa có nhãn “Đã có giải pháp”. Hiển thị danh sách và chờ tôi chọn mã. Nếu tôi xác nhận tạo PBI sau review, tạo trong BA-PBI <URL BA-PBI>, dùng Round tôi chọn và dẫn về Issue YCPT nguồn.
 ```

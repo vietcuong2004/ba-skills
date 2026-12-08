@@ -1,6 +1,6 @@
 # Bộ skill BA — Từ yêu cầu đến tài liệu bàn giao
 
-Bộ 9 skill hỗ trợ Business Analyst (BA) trong quá trình phát triển phần mềm: tìm hiểu nghiệp vụ hiện có, phân tích yêu cầu, thiết kế giải pháp, kiểm tra chất lượng và viết tài liệu bàn giao cho đội phát triển.
+Bộ 10 skill hỗ trợ Business Analyst (BA) trong quá trình phát triển phần mềm: tìm hiểu nghiệp vụ hiện có, phân tích yêu cầu, thiết kế giải pháp, kiểm tra chất lượng và viết tài liệu bàn giao cho đội phát triển.
 
 **Bắt đầu tại [Hướng dẫn cài skill cho Claude Code, Codex, Antigravity và kết nối JIRA, GitHub Issues/Projects](SETUP.md).**
 
@@ -21,9 +21,20 @@ README này trình bày quy trình chung. Khi áp dụng, cung cấp bối cản
 | **GAP** | Khoảng cách giữa nhu cầu hoặc kết quả mong muốn và khả năng hiện tại của phần mềm. |
 | **Acceptance Criteria** | **Tiêu chí chấp nhận**, các điều kiện cụ thể dùng để xác nhận một PBI đã đáp ứng yêu cầu. |
 
+## Tổ chức YCPT và PBI trên GitHub
+
+Khi quản lý YCPT và PBI trên GitHub, cấu hình mẫu là **một repository chứa Issues và hai GitHub Projects cùng chủ sở hữu với repository**. Liên kết cả hai Project với repository để mở từ tab **Projects**. Nhóm nhỏ có thể dùng một Project với hai view lọc theo nhãn `YCPT` và `PBI`. [Liên kết Project với repository](https://docs.github.com/en/issues/planning-and-tracking-with-projects/managing-your-project/adding-your-project-to-a-repository) · [Lọc các view trong Project](https://docs.github.com/en/issues/planning-and-tracking-with-projects/customizing-views-in-your-project/filtering-projects)
+
+| Project | Dùng để theo dõi | Skill chính |
+|---|---|---|
+| **YCPT** | Các Issue yêu cầu phát triển, nội dung gốc, trao đổi làm rõ và trạng thái phân tích. | `ba-github-ycpt` đọc các YCPT đã làm rõ và chưa có giải pháp. |
+| **BA-PBI** | Các Issue triển khai có SRS, người thực hiện, độ ưu tiên, tiến độ và Round trong trường `Iteration`. | `ba-insert-pbi` tạo PBI. `ba-update-pbi` và `ba-full-pbi` làm việc với PBI có sẵn theo mã hoặc URL Issue. |
+
+Ví dụ, Issue YCPT `#42` có thể dẫn tới hai PBI `#51` và `#52` trong cùng repository. Hai PBI có thể vào hai Round khác nhau. BA theo dõi việc làm rõ và bàn giao ở **YCPT**, còn đội phát triển xem người thực hiện và tiến độ từng Round ở **BA-PBI**. [Thiết lập và vận hành hai Project](SETUP.md#5-thiết-lập-và-vận-hành-hai-project-ycpt-và-ba-pbi)
+
 ## Dùng với Codex, Antigravity và Claude Code
 
-Bản gốc của 9 skill nằm trong `.agents/skills/` để Codex và Antigravity đọc trực tiếp. Claude Code đọc bản đầy đủ được chép vào `.claude/skills/`.
+Bản gốc của 10 skill nằm trong `.agents/skills/` để Codex và Antigravity đọc trực tiếp. Script cài đặt chép bản đầy đủ vào `.claude/skills/` cho Claude Code.
 
 | Công cụ | Thư mục công cụ tự đọc trong dự án | Ví dụ gọi skill |
 |---|---|---|
@@ -48,6 +59,7 @@ Quy ước nhận diện skill theo dự án được mô tả trong tài liệu
 | 7 | [ba-insert-pbi](.agents/skills/ba-insert-pbi/SKILL.md) | Tạo GitHub Issue cho PBI mới và thêm vào GitHub Project từ thông tin và tài liệu đã chuẩn bị. | Tiêu đề, sprint; nội dung mô tả và các trường bổ sung khi cần. | ID PBI mới, link kiểm tra và kết quả tạo công việc. |
 | 8 | [ba-update-pbi](.agents/skills/ba-update-pbi/SKILL.md) | Cập nhật phần mô tả của PBI đã tồn tại trên GitHub Issues. | ID PBI và nội dung mô tả mới hoặc tài liệu cần dùng. | Phần mô tả được cập nhật, link kiểm tra và kết quả thực hiện. |
 | 9 | [ba-full-pbi](.agents/skills/ba-full-pbi/SKILL.md) | Hoàn thiện một PBI có sẵn: lấy nội dung → phân tích → viết tài liệu → review → đề nghị cập nhật lại PBI. | ID PBI có nội dung đủ để phân tích. | Tài liệu bàn giao hoàn chỉnh gắn với PBI và nội dung cập nhật sau khi xác nhận. |
+| 10 | [ba-github-ycpt](.agents/skills/ba-github-ycpt/SKILL.md) | Lấy danh sách YCPT từ GitHub Projects để cập nhật tình hình và phân tích yêu cầu khi dự án chưa có Jira. | URL Project YCPT, tiêu chí lọc và mã Issue được chọn. | Giải pháp dự kiến và SRS. PBI được tạo sau khi xác nhận và có link về YCPT nguồn. |
 
 ## Chuẩn bị theo dự án
 
@@ -85,7 +97,7 @@ Luồng này phù hợp khi muốn xem xét kết quả ở từng giai đoạn.
 
 | STT | Dùng skill nào | Prompt dùng skill đó như thế nào | Output là gì |
 |---|---|---|---|
-| 1 | `ba-jira` — lấy yêu cầu từ JIRA | `/ba-jira Lấy danh sách yêu cầu theo bộ lọc đã cấu hình cho dự án. Hiển thị danh sách để tôi chọn mã cần phân tích.`<br>Chọn mã công việc. Nếu được hỏi tạo PBI, chọn **không** để tiếp tục theo các bước riêng trong bảng này. | Danh sách yêu cầu và tài liệu giải pháp sơ bộ cho các mã được chọn. |
+| 1 | `ba-jira` hoặc `ba-github-ycpt` | Dùng `/ba-jira` khi YCPT nằm trên Jira. Khi YCPT nằm trên GitHub, dùng `/ba-github-ycpt Lấy YCPT đã làm rõ, chưa có giải pháp từ [URL Project YCPT]. Chờ tôi chọn mã.`<br>Chọn **không** ở bước tạo PBI nếu muốn tiếp tục theo từng bước trong bảng này. | Danh sách yêu cầu và tài liệu giải pháp sơ bộ cho các mã được chọn. |
 | 2 | `ba-analyze-existing` | `/ba-analyze-existing Phân tích nghiệp vụ hiện có liên quan đến [yêu cầu hoặc tính năng]. Phạm vi: [module/chức năng]. Nguồn thông tin: [source code/tài liệu]. Làm rõ luồng người dùng, quy tắc, dữ liệu và các nhánh xử lý.` | Tài liệu hiện trạng và bằng chứng từ code; những điểm chưa tìm thấy được ghi rõ. |
 | 3 | `ba-solution-design` | `/ba-solution-design Dựa trên [tài liệu hiện trạng], thiết kế giải pháp cho [yêu cầu]. Mục tiêu: [kết quả mong muốn]. Người dùng: [các vai trò]. Ràng buộc: [quy tắc cần tuân thủ]. Xác định GAP, phạm vi thay đổi, luồng mới và các trường hợp cần đáp ứng.` | Tài liệu giải pháp nghiệp vụ, quy tắc xử lý, phân quyền, các trường hợp biên và câu hỏi cần xác nhận. |
 | 4 | `ba-quality-rules` | `/ba-quality-rules Rà soát [tài liệu giải pháp] theo các quy tắc áp dụng cho dự án. Đối chiếu hiển thị dữ liệu, nhập liệu, validate, thông báo, phân quyền và ảnh hưởng liên quan. Bổ sung phần còn thiếu, ghi rõ ngoại lệ và kết quả kiểm tra.` | Giải pháp được rà soát, nội dung bổ sung và kết quả checklist chất lượng. |
@@ -104,6 +116,7 @@ Chọn một luồng dưới đây khi đầu vào đã phù hợp và muốn th
 | 1 | `ba-srs-from-draft` — đã có giải pháp sơ bộ | `/ba-srs-from-draft Tính năng: [tên]. Vấn đề: [mô tả]. Mục tiêu: [kết quả mong muốn]. Giải pháp sơ bộ: [các ý chính]. Phạm vi: [module/chức năng]. Thiết kế: [link hoặc chưa có]. Hãy phân tích code, chi tiết hóa giải pháp, kiểm tra chất lượng và viết tài liệu bàn giao theo quy tắc của dự án.` | Chuỗi `ba-solution-design` → `ba-quality-rules` → `ba-write-srs`; tài liệu SRS hoàn chỉnh và lựa chọn tạo/cập nhật PBI hoặc chỉ giữ tài liệu. |
 | 2 | `ba-full-pbi` — cần hoàn thiện PBI có sẵn | `/ba-full-pbi [owner/repo#number]` | Nội dung PBI được lấy về, phân tích, viết thành tài liệu và review; sau đó đề nghị cập nhật lại đúng PBI. |
 | 3 | `ba-jira` — từ yêu cầu đến PBI | `/ba-jira`<br>Chọn các mã cần phân tích; chọn **có** khi được hỏi tạo PBI. Cung cấp thông tin còn thiếu và xác nhận tài liệu ở các bước tiếp theo. | Giải pháp theo từng yêu cầu → SRS được review → PBI mới sau khi xác nhận. |
+| 4 | `ba-github-ycpt` — từ Project YCPT đến BA-PBI | `/ba-github-ycpt Phân tích YCPT ở [URL Project YCPT]. Nếu tôi duyệt tạo PBI, dùng [URL Project BA-PBI] và hỏi Round triển khai.` | Giải pháp và SRS theo từng YCPT, sau đó tạo Issue PBI trong BA-PBI có link về YCPT nguồn. |
 
 `ba-write-srs` phù hợp khi giải pháp đã đủ chi tiết. `ba-srs-from-draft` phù hợp khi còn cần phát triển giải pháp sơ bộ. `ba-full-pbi` phù hợp khi đầu vào nằm trong một PBI đang được quản lý trên GitHub Issues.
 
@@ -115,4 +128,4 @@ Trước khi bàn giao, kiểm tra rằng tài liệu làm rõ mục tiêu, ph�
 
 Các bước tạo hoặc cập nhật PBI có preview và yêu cầu xác nhận trước khi ghi. `ba-update-pbi` thay thế toàn bộ phần mô tả trong `body` của GitHub Issue bằng nội dung mới. Với `ba-full-pbi`, khi đã có đủ mục “Mục đích” và “YC Nghiệp vụ”, luồng giữ nguyên hai mục đó và hoàn thiện phần giải pháp trước khi đề nghị cập nhật.
 
-Một số luồng tham chiếu thêm `ba-technical-spec`, một skill ngoài bộ 9 skill của repository. Khi cần sửa riêng Acceptance Criteria trên GitHub, xem hướng dẫn trong `ba-update-pbi`.
+Một số luồng tham chiếu thêm `ba-technical-spec`, một skill ngoài bộ skill này. Khi cần sửa riêng Acceptance Criteria trên GitHub, xem hướng dẫn trong `ba-update-pbi`.
