@@ -8,7 +8,7 @@ Nếu mở trực tiếp repo bộ skill, các thư mục đã đúng vị trí.
 
 | Agent | Thư mục cần chép từ repo này | Cách kiểm tra trong một phiên mới |
 |---|---|---|
-| Claude Code | Chép 9 thư mục `ba-*` trong `.agents/skills/` **và** 9 thư mục cùng tên trong `.claude/skills/`. Giữ nguyên hai đường dẫn vì các file của Claude dẫn về bản đầy đủ. | Gõ `/ba-write-srs`, chọn skill và nhập “Liệt kê bốn mục chính của mẫu SRS”. [Tài liệu Claude Code](https://code.claude.com/docs/en/skills) |
+| Claude Code | Chạy script cài trực tiếp các thư mục từ `.agents/skills/` vào `.claude/skills/` của dự án đích. | Gõ `/ba-write-srs`, chọn skill và nhập “Liệt kê bốn mục chính của mẫu SRS”. [Tài liệu Claude Code](https://code.claude.com/docs/en/skills) |
 | Codex | Chép 9 thư mục `ba-*` trong `.agents/skills/` vào `.agents/skills/` của dự án đích. | Nhập `$ba-write-srs Liệt kê bốn mục chính của mẫu SRS.` [Tài liệu Codex](https://learn.chatgpt.com/docs/build-skills) |
 | Antigravity | Dùng cùng thư mục `.agents/skills/` như Codex. Nếu đã cài cho Codex trong dự án này, mở luôn dự án bằng Antigravity. | Nhập `/ba-write-srs Liệt kê bốn mục chính của mẫu SRS.` [Tài liệu Antigravity](https://antigravity.google/docs/skills/) |
 
@@ -18,13 +18,32 @@ Ví dụ chép từ Git Bash. Chạy trong **dự án đích** và thay giá tr�
 BUNDLE='/c/duong-dan/ba-skills'
 mkdir -p .agents/skills
 cp -Ri "$BUNDLE"/.agents/skills/ba-* .agents/skills/
-
-# Chạy thêm nếu dùng Claude Code
-mkdir -p .claude/skills
-cp -Ri "$BUNDLE"/.claude/skills/ba-* .claude/skills/
 ```
 
-Kết quả mong đợi khi gọi thử là bốn mục **Mục đích**, **Yêu cầu nghiệp vụ**, **Giải pháp phần mềm** và **Yêu cầu hiệu năng, bảo mật**. Nếu agent chưa nhận skill, kiểm tra dự án đang mở có file `.agents/skills/ba-write-srs/SKILL.md`; với Claude Code kiểm tra thêm `.claude/skills/ba-write-srs/SKILL.md`. Sau đó mở phiên mới.
+### Cài tự động từ URL GitHub
+
+Mở dự án cần cài và dán một trong các câu sau vào khung chat của agent.
+
+```text
+Cài skill https://github.com/vietcuong2004/ba-skills.git cho Claude vào dự án này.
+Cài skill https://github.com/vietcuong2004/ba-skills.git cho Codex vào dự án này.
+Cài skill https://github.com/vietcuong2004/ba-skills.git cho Antigravity vào dự án này.
+```
+
+Agent tải repo nguồn vào thư mục tạm, đọc hướng dẫn cài đặt trong bản tải về và chạy script với thư mục gốc dự án đang mở làm đích. Nếu agent chưa biết quy trình, thêm câu “Clone repo vào thư mục tạm, rồi chạy `scripts/install-skills.py` với `--agent` tương ứng và `--target` trỏ tới dự án đang mở.”
+
+Ví dụ chạy trực tiếp từ PowerShell trong thư mục gốc dự án đích, với Git và Python 3.9 trở lên.
+
+```powershell
+$bundle = Join-Path ([IO.Path]::GetTempPath()) ("ba-skills-" + [Guid]::NewGuid())
+git clone --depth 1 https://github.com/vietcuong2004/ba-skills.git $bundle
+if ($LASTEXITCODE -ne 0) { throw "Không tải được repo ba-skills." }
+python (Join-Path $bundle 'scripts/install-skills.py') --agent claude --target .
+```
+
+Đổi `--agent claude` thành `--agent codex` hoặc `--agent antigravity` để cài vào `.agents/skills/`. Với Claude, script tạo `.claude/skills/`, chép các thư mục đầy đủ và cập nhật đường dẫn gọi chéo sang `.claude/skills/`. Chạy lại để chuyển các file dẫn từ bản cài cũ. Nếu dự án có bản đã chỉnh sửa, script báo các file trùng để bạn xem xét trước khi chạy lại với `--replace`.
+
+Kết quả mong đợi khi gọi thử là bốn mục **Mục đích**, **Yêu cầu nghiệp vụ**, **Giải pháp phần mềm** và **Yêu cầu hiệu năng, bảo mật**. Nếu agent chưa nhận skill, kiểm tra `.claude/skills/ba-write-srs/SKILL.md` cho Claude Code hoặc `.agents/skills/ba-write-srs/SKILL.md` cho Codex và Antigravity. Sau đó mở phiên mới.
 
 ## 2. Kết nối JIRA cho `ba-jira`
 
@@ -64,6 +83,8 @@ curl -fsS -u "$JIRA_CRED" --get "$JIRA_URL$SEARCH_PATH" \
 Kết quả tìm kiếm có mảng `issues`. Mảng rỗng có thể do bộ lọc chưa có kết quả đối với tài khoản này. Với lỗi `401`, kiểm tra cặp tài khoản và thông tin xác thực. Với lỗi filter, kiểm tra ID và quyền chia sẻ. Khi truy vấn đã chạy được, gọi `ba-jira` với yêu cầu “Lấy danh sách yêu cầu và chờ tôi chọn mã”.
 
 ## 3. Kết nối GitHub Issues và GitHub Projects
+
+Dùng [luồng tự động bằng agent](#4-tự-động-cài-và-kết-nối-github-bằng-agent) để giao cho Codex, Antigravity hoặc Claude Code cài skill, kết nối Project có sẵn hoặc tạo Project và Issue mới.
 
 ### Chuẩn bị repository và Project
 
@@ -108,3 +129,54 @@ Kiểm tra `hasIssuesEnabled` là `true`, Project có đúng tên và danh sách
 | Cập nhật PBI với `ba-update-pbi` | “Cập nhật mô tả `example-team/example-app#42` từ file SRS tôi cung cấp. Hiển thị nội dung trước khi ghi.” | Agent đọc đúng Issue và hiển thị mô tả mới để BA xác nhận. Luồng này chỉ cần quyền thích hợp trên Issue. |
 
 Nếu CLI đọc được Issue nhưng không thấy Project, kiểm tra riêng `PROJECT_OWNER`, `PROJECT_NUMBER`, scope và quyền trên Project. Nếu Issue đã tạo nhưng chưa gán được sprint hoặc ưu tiên, dùng lại số Issue đã trả về để hoàn tất phần còn thiếu.
+
+## 4. Tự động cài và kết nối GitHub bằng agent
+
+Mở **dự án đích** trong Codex, Antigravity hoặc Claude Code rồi dán một trong các prompt bên dưới vào khung chat. Nếu dự án chưa có bộ skill, đưa đường dẫn đến bản tải về của `ba-skills`. Agent cài theo mục 1 và kiểm tra các đường dẫn trước khi cấu hình GitHub. Nếu dự án đã có skill, agent dùng bản hiện có và giữ các tùy chỉnh của dự án.
+
+### Đăng nhập trên máy hoặc tài khoản mới
+
+Chạy trong terminal mà agent sử dụng. Lệnh đầu mở trình duyệt để đăng nhập, lệnh thứ hai kiểm tra tài khoản GitHub đang hoạt động.
+
+```powershell
+gh auth login --hostname github.com --web --scopes project
+gh auth status --hostname github.com
+```
+
+### Luồng tự động gồm 6 bước
+
+1. **Kiểm tra CLI và quyền.** Chạy `gh --version` và `gh auth status --hostname github.com`. Với phiên xác thực OAuth của GitHub CLI, kiểm tra scope `repo` và `project` cho luồng đầy đủ. Nếu thiếu `project`, dừng phần cấu hình GitHub và yêu cầu người dùng chạy `gh auth refresh -h github.com -s project`. Nếu dùng token do tổ chức cấp, kiểm tra quyền thực tế trên repository và Project đích. [Xác thực API Projects](https://docs.github.com/en/issues/planning-and-tracking-with-projects/automating-your-project/using-the-api-to-manage-projects)
+2. **Xác định repository và bật Issues.** Đọc `git remote -v` và đối chiếu `gh repo view OWNER/REPO --json nameWithOwner,hasIssuesEnabled`. Khi đã xác minh GitHub chuyển hướng do đổi tên, cập nhật `origin` về URL mới và giữ giao thức SSH hoặc HTTPS đang dùng. Nếu repo người dùng chỉ định khác remote hiện tại, hỏi trước khi đổi. Khi Issues đang tắt và tài khoản có quyền quản trị, bật bằng `gh repo edit OWNER/REPO --enable-issues`.
+3. **Chọn hoặc tạo Project và kiểm tra trường.** Dùng `gh project list --owner OWNER` để tìm Project, hoặc `gh project view N --owner OWNER --format json` nếu đã biết số. Nếu có nhiều lựa chọn, hỏi người dùng chọn. Khi được yêu cầu tạo mới, chạy `gh project create --owner OWNER --title "Tên Project" --format json` và dùng số Project trả về. Chạy `gh project field-list N --owner OWNER --format json` để kiểm tra trường. Nếu thiếu `Iteration`, dùng GraphQL `createProjectV2Field` với `dataType: ITERATION` và `iterationConfiguration`. Truyền tên, ngày bắt đầu và thời lượng của từng sprint, ví dụ ba sprint 14 ngày có ngày bắt đầu lệch nhau 14 ngày. Kiểm tra schema của máy chủ trước khi gọi. Nếu máy chủ chưa hỗ trợ cấu hình này qua API, cung cấp link Project và hướng dẫn bổ sung trường trong giao diện theo mục 3. Giữ lịch đã có. Nếu thiếu `Priority`, tạo trường kiểu Number hoặc Single select theo quy ước đã chọn. Với Single select, đọc đúng option ID cho các mức, chẳng hạn `1 → High, 2 → Medium, 3/4 → Low` nếu đó là quy ước của dự án. [Lệnh tạo Project](https://cli.github.com/manual/gh_project_create) · [Schema GraphQL Projects](https://docs.github.com/en/graphql/reference/projects)
+4. **Chuẩn bị nhãn và biểu mẫu Issue.** Dùng `gh label list --repo OWNER/REPO` và tạo nhãn còn thiếu bằng `gh label create`. Tạo `PBI`, `BA` và các nhãn khác khi dự án yêu cầu. Tạo hoặc bổ sung `.github/ISSUE_TEMPLATE/pbi.yml` với nhãn mặc định `PBI` và bốn ô `textarea` có ID riêng theo mẫu SRS, gồm **1. Mục đích**, **2. Yêu cầu nghiệp vụ**, **3. Giải pháp phần mềm và chức năng/nghiệp vụ bị ảnh hưởng**, **4. Yêu cầu hiệu năng, bảo mật**. Biểu mẫu xuất hiện trên GitHub sau khi file có mặt ở nhánh mặc định. [Cú pháp GitHub Issue Forms](https://docs.github.com/en/communities/using-templates-to-encourage-useful-issues-and-pull-requests/syntax-for-issue-forms)
+5. **Lưu cấu hình trong ba skill cục bộ.** Cập nhật bộ skill đang dùng trong dự án đích, tại `.claude/skills/` cho Claude Code hoặc `.agents/skills/` cho Codex và Antigravity. Đặt `REPO`, `PROJECT_OWNER`, `PROJECT_NUMBER`, nhãn `PBI` và ánh xạ Priority trong `ba-insert-pbi/SKILL.md`. Gắn nhãn trong payload tạo Issue bằng `-f 'labels[]=PBI'` trong mảng `issue_fields`, vì Issue tạo bằng API dùng payload của skill. Đặt `REPO` mặc định trong `ba-update-pbi/SKILL.md` và `ba-full-pbi/SKILL.md` để xử lý đầu vào chỉ có số Issue. Nếu người dùng cung cấp URL hoặc `owner/repo#number`, dùng repository trong đầu vào đó. Hai skill này đọc hoặc cập nhật mô tả của Issue hiện có nên cấu hình Project và nhãn được dùng ở bước tạo.
+6. **Xác minh đầu-cuối.** Kiểm tra lại `git remote -v`, `gh repo view`, `gh project field-list`, danh sách sprint, ánh xạ Priority và nhãn. Kiểm tra cú pháp biểu mẫu cùng giá trị mặc định trong ba skill. Nếu prompt yêu cầu tạo Issue, chạy luồng `ba-insert-pbi`, hiển thị bản xem trước rồi chờ xác nhận của BA. Sau khi tạo, đọc lại Issue và item của Project để xác nhận nhãn, Iteration và Priority. Nếu Issue đã tạo mà gán Project hoặc trường thất bại, dùng lại Issue đó để hoàn tất. Báo URL Project, URL Issue nếu có, các file đã sửa và bước còn thiếu nếu gặp lỗi.
+
+### Prompt A — Kết nối Project đã biết
+
+```text
+Hãy đọc mục 4 trong SETUP.md của bộ ba-skills và thực hiện luồng 6 bước trong dự án đang mở. Nếu chưa có skill, cài từ <đường dẫn ba-skills> cho <Codex / Antigravity / Claude Code>.
+
+Repository: <owner>/<repo>
+GitHub Project: #<số> của <project-owner>
+Iteration nếu thiếu: Sprint 01 bắt đầu <YYYY-MM-DD>, chu kỳ 14 ngày, tạo ba sprint.
+Priority: 1 → High, 2 → Medium, 3/4 → Low với Single select, hoặc dùng số 1–4 với Number.
+
+Chuẩn bị nhãn PBI, BA, biểu mẫu Issue bốn mục SRS và cấu hình mặc định cho ba skill PBI. Xác minh kết quả và trả link Project. Dừng sau khi hoàn tất cấu hình.
+```
+
+### Prompt B — Tự dò dự án
+
+```text
+Hãy đọc mục 4 trong SETUP.md của bộ ba-skills và tự dò repository từ git remote của dự án đang mở. Nếu chưa có skill, cài từ <đường dẫn ba-skills> cho agent đang dùng. Liệt kê các GitHub Project truy cập được và hỏi tôi chọn nếu có nhiều Project hoặc chưa có Project phù hợp. Khi đã xác định Project, hoàn tất luồng 6 bước, chuẩn bị nhãn PBI và biểu mẫu Issue, ghi cấu hình mặc định và báo kết quả. Hỏi tôi ngày bắt đầu nếu cần tạo lịch sprint mới.
+```
+
+### Prompt C — Tạo Project mới và Issue đầu tiên
+
+```text
+Hãy đọc mục 4 trong SETUP.md của bộ ba-skills. Nếu chưa có skill, cài từ <đường dẫn ba-skills> cho agent đang dùng. Thiết lập GitHub cho <owner>/<repo> và tạo một Project mới tên <tên Project> thuộc <project-owner>.
+
+Tạo trường Iteration với ba sprint 14 ngày, bắt đầu từ <YYYY-MM-DD>, đặt tên Sprint 01 đến Sprint 03. Tạo Priority kiểu Number và nhãn PBI, BA. Lưu cấu hình Project mới vào các skill theo luồng 6 bước.
+
+Sau khi thiết lập xong, dùng ba-insert-pbi chuẩn bị Issue <tiêu đề>, lấy mô tả từ <đường dẫn file SRS hoặc nội dung yêu cầu>, gán Sprint 01 và ưu tiên 2. Hiển thị bản xem trước để tôi xác nhận. Sau khi tạo Issue, kiểm tra nó đã nằm trong đúng Project và gửi lại hai URL.
+```

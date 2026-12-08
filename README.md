@@ -8,11 +8,22 @@ Bộ 9 skill hỗ trợ Business Analyst (BA) trong quá trình phát triển ph
 
 README này trình bày quy trình chung. Khi áp dụng, cung cấp bối cảnh, quy tắc nghiệp vụ, tiêu chuẩn chất lượng và cấu hình tích hợp của dự án đang làm.
 
-**Thuật ngữ:** YCPT là yêu cầu phát triển; PBI là Product Backlog Item; SRS là tài liệu đặc tả yêu cầu; GAP là phần chênh lệch giữa yêu cầu và khả năng hiện có của phần mềm.
+## Thuật ngữ
+
+| Thuật ngữ | Diễn giải |
+|---|---|
+| **BA** | **Business Analyst**, chuyên viên phân tích nghiệp vụ. BA làm rõ nhu cầu, phân tích hiện trạng và đặc tả giải pháp để bàn giao cho đội phát triển. |
+| **SRS** | **Software Requirements Specification**, tài liệu đặc tả yêu cầu phần mềm. Trong bộ skill này, SRS trình bày mục đích, yêu cầu nghiệp vụ, giải pháp phần mềm và phạm vi ảnh hưởng, cùng yêu cầu hiệu năng và bảo mật. |
+| **PBI** | **Product Backlog Item**, một hạng mục trong danh sách công việc của sản phẩm, ví dụ một tính năng, cải tiến hoặc lỗi cần sửa. Trong luồng GitHub của bộ skill, mỗi PBI được theo dõi bằng một GitHub Issue. |
+| **Round** | Một đợt phát triển, tương tự **Sprint** trong Scrum. Mỗi Round gồm nhiều PBI được chọn để thực hiện trong đợt đó. Sản phẩm được phát triển dần qua nhiều Round liên tiếp. |
+| **Sprint** | Một chu kỳ làm việc có thời lượng cố định trong Scrum. Khi dùng GitHub Projects, trường **Iteration** có thể dùng để theo dõi Round hoặc Sprint mà PBI được xếp vào. |
+| **YCPT** | **Yêu cầu phát triển**. Đây là đầu vào để BA phân tích và có thể chuyển thành một hoặc nhiều PBI. |
+| **GAP** | Khoảng cách giữa nhu cầu hoặc kết quả mong muốn và khả năng hiện tại của phần mềm. |
+| **Acceptance Criteria** | **Tiêu chí chấp nhận**, các điều kiện cụ thể dùng để xác nhận một PBI đã đáp ứng yêu cầu. |
 
 ## Dùng với Codex, Antigravity và Claude Code
 
-Bản đầy đủ của 9 skill nằm trong `.agents/skills/`. Codex và Antigravity đọc trực tiếp các file này. Claude Code đọc các file trong `.claude/skills/`, mỗi file dẫn tới bản đầy đủ cùng tên.
+Bản gốc của 9 skill nằm trong `.agents/skills/` để Codex và Antigravity đọc trực tiếp. Claude Code đọc bản đầy đủ được chép vào `.claude/skills/`.
 
 | Công cụ | Thư mục công cụ tự đọc trong dự án | Ví dụ gọi skill |
 |---|---|---|
@@ -20,7 +31,7 @@ Bản đầy đủ của 9 skill nằm trong `.agents/skills/`. Codex và Antigr
 | Antigravity | `.agents/skills/` | `/ba-write-srs Viết tài liệu bàn giao từ giải pháp đã duyệt.` |
 | Claude Code | `.claude/skills/` | `/ba-write-srs Viết tài liệu bàn giao từ giải pháp đã duyệt.` |
 
-Mở thư mục gốc của repo bằng công cụ đang dùng. Khi mang bộ skill sang dự án khác, chép các thư mục con `ba-*` trong `.agents/skills/` vào đúng vị trí ở dự án đích. Nếu dùng Claude Code, chép thêm các thư mục con tương ứng trong `.claude/skills/`. Khi sửa quy trình hoặc mẫu tài liệu, chỉnh bản trong `.agents/skills/`. Khi đổi tên hoặc mô tả skill, cập nhật cả file dẫn tương ứng của Claude Code.
+Mở dự án đích và nhắn **“Cài skill https://github.com/vietcuong2004/ba-skills.git cho Claude vào dự án này”**. Thay **Claude** bằng **Codex** hoặc **Antigravity** tùy công cụ bạn muốn cài. Agent tải bộ skill và cài bản đầy đủ vào thư mục tương ứng của dự án đang mở. [Hướng dẫn cài đặt](SETUP.md#1-cài-skill-cho-agent)
 
 Quy ước nhận diện skill theo dự án được mô tả trong tài liệu của [OpenAI Codex](https://learn.chatgpt.com/docs/build-skills), [Google Antigravity](https://antigravity.google/docs/skills/) và [Claude Code](https://code.claude.com/docs/en/skills).
 
