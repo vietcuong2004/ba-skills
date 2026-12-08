@@ -2,6 +2,8 @@
 
 Bộ 9 skill hỗ trợ Business Analyst (BA) trong quá trình phát triển phần mềm: tìm hiểu nghiệp vụ hiện có, phân tích yêu cầu, thiết kế giải pháp, kiểm tra chất lượng và viết tài liệu bàn giao cho đội phát triển.
 
+**Bắt đầu tại [Hướng dẫn cài skill cho Claude Code, Codex, Antigravity và kết nối JIRA, GitHub Issues/Projects](SETUP.md).**
+
 Đầu vào có thể là yêu cầu trực tiếp từ người dùng, giải pháp sơ bộ, tài liệu hiện trạng hoặc một công việc trên hệ thống quản lý dự án. Tùy mức độ hoàn thiện của đầu vào, có thể sử dụng từng skill riêng lẻ hoặc một skill tổng hợp để thực hiện nhiều giai đoạn liên tiếp.
 
 README này trình bày quy trình chung. Khi áp dụng, cung cấp bối cảnh, quy tắc nghiệp vụ, tiêu chuẩn chất lượng và cấu hình tích hợp của dự án đang làm.
