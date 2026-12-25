@@ -22,11 +22,14 @@ def main():
     skill_folders = sorted(p.parent for p in source.glob("ba-*/SKILL.md"))
     if not skill_folders:
         parser.error(f"No BA skills found in {source}")
+    misa_jira = source / "misa-jira"
+    if (misa_jira / "SKILL.md").is_file():
+        skill_folders.append(misa_jira)
 
     copies = {}
-    for folder in skill_folders:
+    for folder in [*skill_folders, source / "_shared"]:
         for path in sorted(folder.rglob("*")):
-            if not path.is_file():
+            if not path.is_file() or "__pycache__" in path.parts:
                 continue
             content = path.read_bytes()
             if args.agent == "claude" and path.suffix == ".md":

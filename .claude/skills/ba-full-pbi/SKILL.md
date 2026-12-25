@@ -51,6 +51,8 @@ Ví dụ:   /ba-full-pbi 12345
 
 Gọi GitHub Issues REST API để lấy thông tin PBI trong đúng repository:
 
+Từ gốc dự án, dùng `python .claude/skills/_shared/project_env.py -- bash` để nạp `.env` cho các lệnh bên dưới. Khi đầu vào chỉ có số Issue, dùng `REPO` từ môi trường hoặc `.env`. URL Issue và `owner/repo#number` xác định repository cho lần chạy.
+
 ```bash
 endpoint="repos/$REPO/issues/$NUMBER"
 gh api "$endpoint"
@@ -209,7 +211,7 @@ Truyền toàn bộ nội dung đã chuẩn bị ở Bước 3 vào `ba-srs-from
 
 Skill `ba-srs-from-draft` sẽ tự động thực hiện:
 - `ba-solution-design` – đọc code, xác định GAP, chi tiết hóa giải pháp
-- `ba-quality-rules` – kiểm tra quy tắc tiện dụng chung AMIS Chấm công
+- `ba-quality-rules` – kiểm tra quy tắc tiện dụng theo cấu hình dự án
 - `ba-write-srs` – viết tài liệu PBI đúng chuẩn 4 mục
 
 **Nếu là Chế độ Cập nhật Giải pháp:** Sau khi `ba-srs-from-draft` tạo ra tài liệu mới, lắp ghép lại tài liệu cuối như sau:
@@ -238,7 +240,7 @@ Giao nhiệm vụ cho BA Lead agent:
 
 Thực hiện quy trình review chuẩn:
 - Kiểm tra cấu trúc đủ 4 mục (Yêu cầu nghiệp vụ / Giải pháp sơ bộ / Giải pháp chi tiết / Ảnh hưởng)
-- Đọc skill ba-quality-rules và đối chiếu với bộ quy tắc tiện dụng chung AMIS Chấm công
+- Đối chiếu `BA_QUALITY_RULES_FILE` nếu dự án có cấu hình, cùng các quy tắc liên quan của `ba-quality-rules`.
 - Nếu thiếu → bổ sung trực tiếp vào file, ghi chú [BA Lead bổ sung] cho những phần đã thêm
 - Nếu đạt → xác nhận "Tài liệu đã đạt chất lượng"
 

@@ -20,7 +20,11 @@ Thu thập thông tin từ BA, điền các giá trị mặc định, rồi tạ
 |-------|-----------------|
 | Loại công việc | `Product Backlog Item`, biểu diễn bằng một Issue. Nếu tổ chức đã cấu hình Issue type cho PBI, dùng tên type đó. |
 | Repository và Project | `REPO` (`owner/repo`), `PROJECT_OWNER` và `PROJECT_NUMBER` của dự án |
+| Loại Issue và nhãn | `PBI_TYPE` và `PBI_LABELS` (tên nhãn cách nhau bằng dấu phẩy, ví dụ `PBI,BA`), tùy chọn |
+| Độ ưu tiên | `PBI_DEFAULT_PRIORITY` và `PBI_PRIORITY_OPTION_1` đến `PBI_PRIORITY_OPTION_4` nếu Project dùng Single Select |
 | Iteration trong Project | Sprint do BA nhập |
+
+Từ gốc dự án, nạp `.env` bằng `python .agents/skills/_shared/project_env.py -- bash` rồi chạy các lệnh mẫu trong shell đó. Các biến đã đặt trong môi trường chạy được ưu tiên. Ưu tiên Repository và Project do BA chỉ định cho lần chạy.
 
 ---
 
@@ -69,10 +73,10 @@ Không được để trống. Nếu trống → hỏi lại.
 
 **[5] Độ ưu tiên** (trường Priority của Project – 1/2/3/4):
 ```
-⚡ Nhập độ ưu tiên 1-4 (Enter để mặc định 2):
+⚡ Nhập độ ưu tiên 1-4:
 →
 ```
-Nếu bỏ qua → dùng `2`.
+Nếu bỏ qua, dùng `PBI_DEFAULT_PRIORITY` khi đã cấu hình. Nếu thiếu giá trị mặc định, yêu cầu BA chọn mức độ ưu tiên.
 
 **[6] Acceptance Criteria** (comment riêng trên cùng Issue):
 ```
@@ -120,7 +124,7 @@ gh api graphql --paginate -f id="$PROJECT_ID" -f query='
   }'
 ```
 
-Lấy `ITERATION_FIELD_ID` và `ITERATION_ID` ứng với sprint BA nhập. Lấy `PRIORITY_FIELD_ID` và `PRIORITY_KIND` từ trường Priority của Project. Với `NUMBER`, dùng mức 1–4 trực tiếp. Với `SINGLE_SELECT`, lấy `PRIORITY_OPTION_ID` từ lựa chọn tương ứng theo cấu hình dự án. Nếu thiếu trường, không khớp sprint hoặc chưa rõ ánh xạ mức ưu tiên, làm rõ trước khi tạo.
+Lấy `ITERATION_FIELD_ID` và `ITERATION_ID` ứng với sprint BA nhập. Lấy `PRIORITY_FIELD_ID` và `PRIORITY_KIND` từ trường Priority của Project. Với `NUMBER`, dùng mức 1–4 trực tiếp. Với `SINGLE_SELECT`, dùng tên option từ `PBI_PRIORITY_OPTION_1` đến `PBI_PRIORITY_OPTION_4` để lấy `PRIORITY_OPTION_ID` trong đúng Project. Nếu thiếu trường, không khớp sprint hoặc chưa rõ ánh xạ mức ưu tiên, làm rõ trước khi tạo.
 
 ---
 
@@ -134,6 +138,7 @@ Hiển thị toàn bộ thông tin sẽ gửi lên GitHub:
 ────────────────────────────────────
 📌 Tiêu đề:     [title]
 📁 Repository / Project: [owner/repo] / [chủ sở hữu Project] #[số Project]
+🏷️ Nhãn:        [các nhãn đã chọn hoặc "(không có)"]
 🔄 Iteration:   [sprint]
 👤 Giao cho:    [GitHub login hoặc "(chưa gán)"]
 ⚡ Ưu tiên:     [Priority]
@@ -165,6 +170,12 @@ issue_fields=(-f "title=$TITLE")
 if [[ -s "$BODY_FILE" ]]; then issue_fields+=(-F "body=@$BODY_FILE"); fi
 if [[ -n "${ASSIGNEE:-}" ]]; then issue_fields+=(-f "assignees[]=$ASSIGNEE"); fi
 if [[ -n "${PBI_TYPE:-}" ]]; then issue_fields+=(-f "type=$PBI_TYPE"); fi
+if [[ -n "${PBI_LABELS:-}" ]]; then
+  IFS=',' read -r -a labels <<< "$PBI_LABELS"
+  for label in "${labels[@]}"; do
+    if [[ -n "$label" ]]; then issue_fields+=(-f "labels[]=$label"); fi
+  done
+fi
 ISSUE_URL=$(gh api --method POST "repos/$REPO/issues" "${issue_fields[@]}" --jq '.html_url')
 NUMBER=${ISSUE_URL##*/}
 printf 'PBI #%s: %s\n' "$NUMBER" "$ISSUE_URL"
@@ -195,7 +206,7 @@ gh project item-edit --project-id "$PROJECT_ID" --id "$ITEM_ID" \
 
 **Nếu tạo Issue trả HTTP 201, các bước ghi comment (nếu có) và cập nhật Project đều thành công:**
 
-Đọc lại Issue bằng `gh api "repos/$REPO/issues/$NUMBER"` và đối chiếu `title`, `body`, `assignees`, `type` (nếu đã yêu cầu) với preview. Chỉ báo hoàn tất khi các giá trị đã gửi khớp. Lấy số Issue và link từ `number`, `html_url`:
+Đọc lại Issue bằng `gh api "repos/$REPO/issues/$NUMBER"` và đối chiếu `title`, `body`, `assignees`, `type` và `labels` theo các giá trị đã gửi. Lấy số Issue và link từ `number`, `html_url`:
 
 ```
 ────────────────────────────────────

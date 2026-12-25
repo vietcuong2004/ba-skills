@@ -9,7 +9,7 @@ Nếu mở trực tiếp repo bộ skill, các thư mục đã đúng vị trí.
 | Agent | Thư mục cần chép từ repo này | Cách kiểm tra trong một phiên mới |
 |---|---|---|
 | Claude Code | Chạy script cài trực tiếp các thư mục từ `.agents/skills/` vào `.claude/skills/` của dự án đích. | Gõ `/ba-write-srs`, chọn skill và nhập “Liệt kê bốn mục chính của mẫu SRS”. [Tài liệu Claude Code](https://code.claude.com/docs/en/skills) |
-| Codex | Chép các thư mục `ba-*` trong `.agents/skills/` vào `.agents/skills/` của dự án đích. | Nhập `$ba-write-srs Liệt kê bốn mục chính của mẫu SRS.` [Tài liệu Codex](https://learn.chatgpt.com/docs/build-skills) |
+| Codex | Chép các thư mục `ba-*`, `misa-jira` và `_shared` trong `.agents/skills/` vào `.agents/skills/` của dự án đích. | Nhập `$ba-write-srs Liệt kê bốn mục chính của mẫu SRS.` [Tài liệu Codex](https://learn.chatgpt.com/docs/build-skills) |
 | Antigravity | Dùng cùng thư mục `.agents/skills/` như Codex. Nếu đã cài cho Codex trong dự án này, mở luôn dự án bằng Antigravity. | Nhập `/ba-write-srs Liệt kê bốn mục chính của mẫu SRS.` [Tài liệu Antigravity](https://antigravity.google/docs/skills/) |
 
 Ví dụ chép từ Git Bash. Chạy trong **dự án đích** và thay giá trị `BUNDLE` bằng đường dẫn đến bản tải về. Tùy chọn `-i` cho phép xem xét khi gặp file trùng tên.
@@ -17,7 +17,7 @@ Ví dụ chép từ Git Bash. Chạy trong **dự án đích** và thay giá tr�
 ```bash
 BUNDLE='/c/duong-dan/ba-skills'
 mkdir -p .agents/skills
-cp -Ri "$BUNDLE"/.agents/skills/ba-* .agents/skills/
+cp -Ri "$BUNDLE"/.agents/skills/{ba-*,misa-jira,_shared} .agents/skills/
 ```
 
 ### Cài tự động từ URL GitHub
@@ -45,21 +45,27 @@ python (Join-Path $bundle 'scripts/install-skills.py') --agent claude --target .
 
 Kết quả mong đợi khi gọi thử là bốn mục **Mục đích**, **Yêu cầu nghiệp vụ**, **Giải pháp phần mềm** và **Yêu cầu hiệu năng, bảo mật**. Nếu agent chưa nhận skill, kiểm tra `.claude/skills/ba-write-srs/SKILL.md` cho Claude Code hoặc `.agents/skills/ba-write-srs/SKILL.md` cho Codex và Antigravity. Sau đó mở phiên mới.
 
+### Cấu hình dùng chung trong `.env`
+
+Tạo `.env` ở gốc dự án đích từ [`.env.example`](.env.example), giữ các giá trị dự án đã có và thêm `/.env` vào `.gitignore` trước khi điền thông tin xác thực. Dùng UTF-8, mỗi dòng một khai báo `KEY=value`. Đặt ghi chú trên dòng riêng bắt đầu bằng `#`. Các biến đã đặt trong môi trường chạy được ưu tiên. Với dự án từng dùng `jira-tfs.env` hoặc `.agents/jira.env`, chuyển các key Jira cần dùng sang `.env`.
+
+`misa-jira` tự đọc `.env`. Các ví dụ Bash của skill Jira và GitHub có thể chạy trong shell mở bằng `python .agents/skills/_shared/project_env.py -- bash`. Với Claude Code, dùng `.claude/skills/_shared/project_env.py`. GitHub CLI tiếp tục dùng phiên `gh auth login` đã có.
+
 ## 2. Kết nối Jira cho `ba-jira`
 
-Dùng cùng một bản [ba-jira](.agents/skills/ba-jira/SKILL.md) cho các dự án. Mỗi dự án khai báo kết nối, tiêu chí lọc và trường ghi chú riêng trong biến môi trường hoặc `.agents/jira.env` ở gốc dự án.
+Dùng cùng một bản [ba-jira](.agents/skills/ba-jira/SKILL.md) cho các dự án. Mỗi dự án khai báo kết nối, tiêu chí lọc và trường ghi chú riêng trong `.env` ở gốc dự án hoặc môi trường chạy.
 
 ### Chọn loại Jira và cách xác thực
 
 | Môi trường | Cấu hình |
 |---|---|
 | Jira Cloud | Đặt `JIRA_KIND=cloud` và dùng `JIRA_CRED='email-Atlassian:API-token'`. Với token không có scope, dùng URL site làm `JIRA_URL`. Với token có scope, dùng `JIRA_URL='https://api.atlassian.com/ex/jira/<cloudId>'` và đặt `JIRA_WEB_URL` thành URL site. Tài khoản/token cần quyền đọc các yêu cầu, bộ lọc và trường được dùng. [API token Atlassian](https://support.atlassian.com/atlassian-account/docs/manage-api-tokens-for-your-atlassian-account/) · [API tìm kiếm Jira Cloud](https://developer.atlassian.com/cloud/jira/platform/rest/v2/api-group-issue-search/) |
-| Jira Data Center | Đặt `JIRA_KIND=data-center` và dùng URL Jira, gồm cả tiền tố như `/jira` nếu có. Dùng `JIRA_TOKEN` cho PAT Bearer hoặc `JIRA_CRED='tài-khoản:mật-khẩu'` nếu quản trị viên cho phép Basic Auth. Khi có cả hai biến, skill dùng `JIRA_TOKEN`. [Xác thực Jira Data Center](https://developer.atlassian.com/server/jira/platform/basic-authentication/) |
+| Jira Data Center | Đặt `JIRA_KIND=data-center` và dùng URL Jira, gồm cả tiền tố như `/jira` nếu có. Dùng `JIRA_PAT` cho PAT Bearer hoặc `JIRA_CRED='tài-khoản:mật-khẩu'` nếu quản trị viên cho phép Basic Auth. Khi có cả hai biến, skill dùng PAT. Tên cũ `JIRA_TOKEN` vẫn được hỗ trợ. [Xác thực Jira Data Center](https://developer.atlassian.com/server/jira/platform/basic-authentication/) |
 
 ### Cấu hình bộ lọc, ghi chú và quy tắc review
 
 1. Dùng tài khoản có quyền xem Issue và bộ lọc. Mở bộ lọc bằng tài khoản đó để xác nhận kết quả và lấy ID. Có thể dùng JQL của dự án thay bộ lọc đã lưu. Chọn tiêu chí thể hiện **YCPT đã làm rõ nhưng chưa có giải pháp**.
-2. Trong dự án đích, thêm `/.agents/jira.env` vào `.gitignore` rồi tạo file `.agents/jira.env` ở dạng UTF-8, xuống dòng LF và khai báo mỗi biến trên một dòng theo cú pháp Bash. Chỉ điền thông tin xác thực ở máy chạy agent.
+2. Trong `.env` tại gốc dự án đích, điền các biến Jira theo môi trường đang dùng. Giữ thông tin xác thực tại máy chạy agent.
 3. Dùng `JIRA_NOTES_FIELD` nếu dự án có trường ghi chú riêng. Tra ID trong Jira hoặc qua `GET /rest/api/2/field`. Khi chưa khai báo trường hoặc giá trị rỗng, skill đọc mô tả Issue, rồi tới bình luận cuối khi cần. Đặt `BA_QUALITY_RULES_FILE` nếu dự án có quy tắc review riêng.
 
 Ví dụ cho Jira Cloud dùng token không có scope. Thay các giá trị bằng cấu hình của dự án.
@@ -74,7 +80,7 @@ JIRA_FILTER_ID='12345'
 # BA_QUALITY_RULES_FILE='docs/ba-quality-rules.md'
 ```
 
-Với Data Center dùng PAT, đặt `JIRA_KIND='data-center'`, URL tương ứng và `JIRA_TOKEN='YOUR_PAT'`. Với Cloud dùng token có scope, giữ Basic Auth qua `JIRA_CRED` và điền URL API Gateway cùng URL site như bảng trên. Nếu đặt cả `JIRA_JQL` và `JIRA_FILTER_ID`, skill dùng JQL. Khi cần đổi tiêu chí cho một lần chạy, cung cấp JQL hoặc ID bộ lọc ngay trong prompt.
+Với Data Center dùng PAT, đặt `JIRA_KIND='data-center'`, URL tương ứng và `JIRA_PAT='YOUR_PAT'`. Với Cloud dùng token có scope, giữ Basic Auth qua `JIRA_CRED` và điền URL API Gateway cùng URL site như bảng trên. Nếu đặt cả `JIRA_JQL` và `JIRA_FILTER_ID`, skill dùng JQL. Khi cần đổi tiêu chí cho một lần chạy, cung cấp JQL hoặc ID bộ lọc ngay trong prompt.
 
 ### Kiểm tra từ agent
 
@@ -151,8 +157,8 @@ gh auth status --hostname github.com
 2. **Xác định repository và bật Issues.** Đọc `git remote -v` và đối chiếu `gh repo view OWNER/REPO --json nameWithOwner,hasIssuesEnabled`. Khi đã xác minh GitHub chuyển hướng do đổi tên, cập nhật `origin` về URL mới và giữ giao thức SSH hoặc HTTPS đang dùng. Nếu repo người dùng chỉ định khác remote hiện tại, hỏi trước khi đổi. Khi Issues đang tắt và tài khoản có quyền quản trị, bật bằng `gh repo edit OWNER/REPO --enable-issues`.
 3. **Chọn hoặc tạo Project và kiểm tra trường.** Dùng `gh project list --owner OWNER` để tìm Project, hoặc `gh project view N --owner OWNER --format json` nếu đã biết số. Nếu có nhiều lựa chọn, hỏi người dùng chọn. Khi được yêu cầu tạo mới, chạy `gh project create --owner OWNER --title "Tên Project" --format json` và dùng số Project trả về. Chạy `gh project field-list N --owner OWNER --format json` để kiểm tra trường. Nếu thiếu `Iteration`, dùng GraphQL `createProjectV2Field` với `dataType: ITERATION` và `iterationConfiguration`. Truyền tên, ngày bắt đầu và thời lượng của từng sprint, ví dụ ba sprint 14 ngày có ngày bắt đầu lệch nhau 14 ngày. Kiểm tra schema của máy chủ trước khi gọi. Nếu máy chủ chưa hỗ trợ cấu hình này qua API, cung cấp link Project và hướng dẫn bổ sung trường trong giao diện theo mục 3. Giữ lịch đã có. Nếu thiếu `Priority`, tạo trường kiểu Number hoặc Single select theo quy ước đã chọn. Với Single select, đọc đúng option ID cho các mức, chẳng hạn `1 → High, 2 → Medium, 3/4 → Low` nếu đó là quy ước của dự án. [Lệnh tạo Project](https://cli.github.com/manual/gh_project_create) · [Schema GraphQL Projects](https://docs.github.com/en/graphql/reference/projects)
 4. **Chuẩn bị nhãn và biểu mẫu Issue.** Dùng `gh label list --repo OWNER/REPO` và tạo nhãn còn thiếu bằng `gh label create`. Tạo `PBI`, `BA` và các nhãn khác khi dự án yêu cầu. Tạo hoặc bổ sung `.github/ISSUE_TEMPLATE/pbi.yml` với nhãn mặc định `PBI` và bốn ô `textarea` có ID riêng theo mẫu SRS, gồm **1. Mục đích**, **2. Yêu cầu nghiệp vụ**, **3. Giải pháp phần mềm và chức năng/nghiệp vụ bị ảnh hưởng**, **4. Yêu cầu hiệu năng, bảo mật**. Biểu mẫu xuất hiện trên GitHub sau khi file có mặt ở nhánh mặc định. [Cú pháp GitHub Issue Forms](https://docs.github.com/en/communities/using-templates-to-encourage-useful-issues-and-pull-requests/syntax-for-issue-forms)
-5. **Lưu cấu hình trong ba skill cục bộ.** Cập nhật bộ skill đang dùng trong dự án đích, tại `.claude/skills/` cho Claude Code hoặc `.agents/skills/` cho Codex và Antigravity. Đặt `REPO`, `PROJECT_OWNER`, `PROJECT_NUMBER`, nhãn `PBI` và ánh xạ Priority trong `ba-insert-pbi/SKILL.md`. Gắn nhãn trong payload tạo Issue bằng `-f 'labels[]=PBI'` trong mảng `issue_fields`, vì Issue tạo bằng API dùng payload của skill. Đặt `REPO` mặc định trong `ba-update-pbi/SKILL.md` và `ba-full-pbi/SKILL.md` để xử lý đầu vào chỉ có số Issue. Nếu người dùng cung cấp URL hoặc `owner/repo#number`, dùng repository trong đầu vào đó. Hai skill này đọc hoặc cập nhật mô tả của Issue hiện có nên cấu hình Project và nhãn được dùng ở bước tạo.
-6. **Xác minh đầu-cuối.** Kiểm tra lại `git remote -v`, `gh repo view`, `gh project field-list`, danh sách sprint, ánh xạ Priority và nhãn. Kiểm tra cú pháp biểu mẫu cùng giá trị mặc định trong ba skill. Nếu prompt yêu cầu tạo Issue, chạy luồng `ba-insert-pbi`, hiển thị bản xem trước rồi chờ xác nhận của BA. Sau khi tạo, đọc lại Issue và item của Project để xác nhận nhãn, Iteration và Priority. Nếu Issue đã tạo mà gán Project hoặc trường thất bại, dùng lại Issue đó để hoàn tất. Báo URL Project, URL Issue nếu có, các file đã sửa và bước còn thiếu nếu gặp lỗi.
+5. **Lưu cấu hình dự án trong `.env`.** Điền `REPO`, `PROJECT_OWNER`, `PROJECT_NUMBER` và `PBI_LABELS=PBI`. Với Priority kiểu Single Select, điền tên option theo từng mức vào `PBI_PRIORITY_OPTION_1` đến `PBI_PRIORITY_OPTION_4`. Đặt `PBI_DEFAULT_PRIORITY` theo quy ước dự án. `ba-update-pbi` và `ba-full-pbi` dùng `REPO` khi đầu vào chỉ có số Issue.
+6. **Xác minh đầu-cuối.** Kiểm tra lại `git remote -v`, `gh repo view`, `gh project field-list`, danh sách sprint, ánh xạ Priority và nhãn. Kiểm tra cú pháp biểu mẫu cùng cấu hình `.env`. Nếu prompt yêu cầu tạo Issue, chạy luồng `ba-insert-pbi`, hiển thị bản xem trước rồi chờ xác nhận của BA. Sau khi tạo, đọc lại Issue và item của Project để xác nhận nhãn, Iteration và Priority. Nếu Issue đã tạo mà gán Project hoặc trường thất bại, dùng lại Issue đó để hoàn tất. Báo URL Project, URL Issue nếu có, các file đã sửa và bước còn thiếu nếu gặp lỗi.
 
 ### Prompt A — Kết nối Project đã biết
 
@@ -164,7 +170,7 @@ GitHub Project: #<số> của <project-owner>
 Iteration nếu thiếu: Sprint 01 bắt đầu <YYYY-MM-DD>, chu kỳ 14 ngày, tạo ba sprint.
 Priority: 1 → High, 2 → Medium, 3/4 → Low với Single select, hoặc dùng số 1–4 với Number.
 
-Chuẩn bị nhãn PBI, BA, biểu mẫu Issue bốn mục SRS và cấu hình mặc định cho ba skill PBI. Xác minh kết quả và trả link Project. Dừng sau khi hoàn tất cấu hình.
+Chuẩn bị nhãn PBI, BA, biểu mẫu Issue bốn mục SRS và lưu cấu hình PBI trong .env. Xác minh kết quả và trả link Project. Dừng sau khi hoàn tất cấu hình.
 ```
 
 ### Prompt B — Tự dò dự án
@@ -178,7 +184,7 @@ Hãy đọc mục 4 trong SETUP.md của bộ ba-skills và tự dò repository 
 ```text
 Hãy đọc mục 4 trong SETUP.md của bộ ba-skills. Nếu chưa có skill, cài từ <đường dẫn ba-skills> cho agent đang dùng. Thiết lập GitHub cho <owner>/<repo> và tạo một Project mới tên <tên Project> thuộc <project-owner>.
 
-Tạo trường Iteration với ba sprint 14 ngày, bắt đầu từ <YYYY-MM-DD>, đặt tên Sprint 01 đến Sprint 03. Tạo Priority kiểu Number và nhãn PBI, BA. Lưu cấu hình Project mới vào các skill theo luồng 6 bước.
+Tạo trường Iteration với ba sprint 14 ngày, bắt đầu từ <YYYY-MM-DD>, đặt tên Sprint 01 đến Sprint 03. Tạo Priority kiểu Number và nhãn PBI, BA. Lưu cấu hình Project mới vào .env theo luồng 6 bước.
 
 Sau khi thiết lập xong, dùng ba-insert-pbi chuẩn bị Issue <tiêu đề>, lấy mô tả từ <đường dẫn file SRS hoặc nội dung yêu cầu>, gán Sprint 01 và ưu tiên 2. Hiển thị bản xem trước để tôi xác nhận. Sau khi tạo Issue, kiểm tra nó đã nằm trong đúng Project và gửi lại hai URL.
 ```
@@ -219,8 +225,8 @@ Nếu nhóm chọn dùng một Project, dùng cùng URL cho nguồn YCPT và đ�
 
 | Thao tác | Cấu hình dùng khi gọi |
 |---|---|
-| Đọc đầu vào với `ba-github-ycpt` | Truyền **URL Project YCPT** và điều kiện của view **Chờ phân tích**. Ví dụ Project YCPT có số `12`. |
-| Tạo PBI với `ba-insert-pbi` | Đặt `REPO` là repository chứa Issues. Đặt `PROJECT_OWNER` và `PROJECT_NUMBER` mặc định theo **BA-PBI**, ví dụ `example-team` và `13`. Dùng đúng tên Round đã tạo trong trường `Iteration`. Gắn nhãn `PBI` theo cách ở mục 4 để Issue xuất hiện trong các view lọc theo nhãn. |
+| Đọc đầu vào với `ba-github-ycpt` | Đặt `YCPT_PROJECT_OWNER`, `YCPT_PROJECT_NUMBER` và `YCPT_QUERY` trong `.env`, hoặc truyền **URL Project YCPT** và tiêu chí cho lần chạy. |
+| Tạo PBI với `ba-insert-pbi` | Trong `.env`, đặt `REPO` là repository chứa Issues. Đặt `PROJECT_OWNER` và `PROJECT_NUMBER` theo **BA-PBI**, cùng `PBI_LABELS=PBI`. Dùng Round BA chọn trong trường `Iteration`. |
 | Đọc hoặc cập nhật PBI với `ba-full-pbi` hoặc `ba-update-pbi` | Truyền URL Issue PBI hoặc mã đầy đủ như `example-team/example-app#51`. |
 
 Xác minh bằng lệnh đọc. Thay các giá trị ví dụ bằng thông tin của dự án.

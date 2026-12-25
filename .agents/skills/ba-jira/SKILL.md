@@ -16,24 +16,21 @@ Lấy danh sách **Yêu Cầu Phát Triển (YCPT)** đã làm rõ nhưng chưa 
 
 ## Bước 1 – Xác định cấu hình và lấy danh sách YCPT
 
-Đọc cấu hình ở gốc dự án từ `.agents/jira.env` hoặc biến môi trường. Tệp này dùng cú pháp khai báo biến Bash và chỉ lấy từ cấu hình cục bộ do BA thiết lập. Khi có tệp, giá trị trong tệp ghi đè các biến cùng tên của phiên shell. Dùng tiêu chí lọc BA nhập cho lần chạy trước, sau đó dùng `JIRA_JQL` nếu có, cuối cùng dùng `JIRA_FILTER_ID`. Khi thiếu cả ba, hỏi BA chọn bộ lọc hoặc cung cấp JQL để nhận diện YCPT đã làm rõ và chưa có giải pháp.
+Nạp cấu hình từ `.env` ở gốc dự án. Các biến đã đặt trong môi trường chạy được ưu tiên. Dùng `.agents/jira.env` cũ nếu dự án chưa có `.env`. Dùng tiêu chí lọc BA nhập cho lần chạy trước, sau đó dùng `JIRA_JQL` nếu có, cuối cùng dùng `JIRA_FILTER_ID`. Khi thiếu cả ba, hỏi BA chọn bộ lọc hoặc cung cấp JQL để nhận diện YCPT đã làm rõ và chưa có giải pháp.
 
 | Biến | Cách dùng |
 |---|---|
 | `JIRA_URL` | URL gốc dành cho API. Với Jira Cloud dùng token có scope, dùng URL API Gateway theo hướng dẫn cài đặt. |
 | `JIRA_KIND` | `cloud` gọi `/rest/api/2/search/jql`, `data-center` gọi `/rest/api/2/search`. Nếu chưa đặt, suy ra Cloud từ host `*.atlassian.net` hoặc `api.atlassian.com`. Các host còn lại mặc định dùng Data Center. |
-| `JIRA_CRED` hoặc `JIRA_TOKEN` | `JIRA_CRED` chứa cặp tên đăng nhập và mật khẩu/API token cho Basic Auth. Nếu đặt `JIRA_TOKEN`, dùng Bearer cho Jira Data Center hoặc cấu hình đã được quản trị viên cấp quyền theo cách này. |
+| `JIRA_CRED` hoặc `JIRA_PAT` | `JIRA_CRED` chứa cặp tên đăng nhập và mật khẩu/API token cho Basic Auth. Dùng `JIRA_PAT` (hoặc tên cũ `JIRA_TOKEN`) cho Bearer trên Jira Data Center hoặc môi trường hỗ trợ cách xác thực này. |
 | `JIRA_JQL` hoặc `JIRA_FILTER_ID` | JQL đầy đủ hoặc ID dạng số của bộ lọc đã lưu. |
 | `JIRA_NOTES_FIELD` | Tùy chọn. ID trường chứa ghi chú YCPT, ví dụ `customfield_12345`. Khi trường này thiếu hoặc rỗng, dùng `description` rồi tới bình luận cuối có nội dung. |
 | `JIRA_WEB_URL` | Tùy chọn. URL site để mở yêu cầu trong trình duyệt. Cung cấp URL này nếu API đi qua `api.atlassian.com`. |
 | `BA_QUALITY_RULES_FILE` | Tùy chọn. Đường dẫn tới bộ quy tắc chất lượng của dự án, dùng ở bước 9. |
 
-Ví dụ chạy một trang từ Bash. Nếu BA cung cấp JQL riêng cho lần chạy, dùng giá trị đó làm `JIRA_JQL` sau khi nạp cấu hình. Khi BA chỉ định bộ lọc đã lưu, đặt `JIRA_JQL` thành `filter=<ID>` cho lần chạy đó.
+Từ gốc dự án, mở Bash với `python .agents/skills/_shared/project_env.py --legacy-file .agents/jira.env -- bash`. Chạy ví dụ dưới đây trong shell đã nạp cấu hình. Nếu BA cung cấp JQL riêng, dùng giá trị đó làm `JIRA_JQL` cho lần chạy. Khi BA chỉ định bộ lọc đã lưu, đặt `JIRA_JQL` thành `filter=<ID>` cho lần chạy đó.
 
 ```bash
-if [[ -f .agents/jira.env ]]; then
-  source .agents/jira.env || exit 1
-fi
 : "${JIRA_URL:?Thieu JIRA_URL}"
 base_url=${JIRA_URL%/}
 jira_kind=${JIRA_KIND:-}
@@ -58,10 +55,11 @@ if [[ -z "$jql" ]]; then
   jql="filter=$JIRA_FILTER_ID"
 fi
 
-if [[ -n "${JIRA_TOKEN:-}" ]]; then
-  auth=(-H "Authorization: Bearer $JIRA_TOKEN")
+jira_pat=${JIRA_PAT:-${JIRA_TOKEN:-}}
+if [[ -n "$jira_pat" ]]; then
+  auth=(-H "Authorization: Bearer $jira_pat")
 else
-  : "${JIRA_CRED:?Thieu JIRA_CRED hoac JIRA_TOKEN}"
+  : "${JIRA_CRED:?Thieu JIRA_CRED hoac JIRA_PAT}"
   auth=(-u "$JIRA_CRED")
 fi
 fields='key,summary,description,comment,status'

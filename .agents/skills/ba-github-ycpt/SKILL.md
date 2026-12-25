@@ -16,14 +16,12 @@ Lấy danh sách **Yêu Cầu Phát Triển (YCPT)** đã làm rõ nhưng chưa 
 
 ## Bước 1 – Lấy danh sách YCPT từ GitHub Projects
 
-Xác định `PROJECT_OWNER`, `PROJECT_NUMBER` và tiêu chí của danh sách YCPT đã làm rõ, chưa có giải pháp từ Project hoặc đầu vào của BA. Chấp nhận URL Project để xác định chủ sở hữu và số. Nếu thiếu Project hoặc chưa rõ nhãn và trạng thái tương ứng, hỏi BA trước khi lọc. Ví dụ dự án dùng nhãn `YCPT`, trạng thái `Đã làm rõ` và nhãn `Đã có giải pháp` để đánh dấu các yêu cầu cần loại ra.
+Từ gốc dự án, dùng `python .agents/skills/_shared/project_env.py -- bash` để nạp `.env`. Xác định `YCPT_PROJECT_OWNER`, `YCPT_PROJECT_NUMBER` và `YCPT_QUERY` từ cấu hình hoặc đầu vào của BA. Nếu BA cung cấp URL Project hoặc tiêu chí riêng, dùng chúng cho lần chạy. Nếu thiếu Project hoặc chưa rõ tiêu chí, hỏi BA trước khi lọc.
 
 Dùng GitHub CLI đã xác thực, có quyền đọc cả Project lẫn các repository chứa Issue:
 
 ```bash
-# Ví dụ, thay bộ lọc bằng quy ước thực tế của Project.
-YCPT_QUERY='is:issue is:open label:YCPT status:"Đã làm rõ" -label:"Đã có giải pháp"'
-gh project item-list "$PROJECT_NUMBER" --owner "$PROJECT_OWNER" --query "$YCPT_QUERY" --limit 100 --format json
+gh project item-list "$YCPT_PROJECT_NUMBER" --owner "$YCPT_PROJECT_OWNER" --query "$YCPT_QUERY" --limit 100 --format json
 ```
 
 Chỉ đưa GitHub Issue khớp tiêu chí vào danh sách. Khi kết quả chạm giới hạn, lấy đủ item bằng GraphQL có phân trang rồi đối chiếu cùng tiêu chí. Tương tự, nếu phiên bản CLI hoặc máy chủ không hỗ trợ `--query`, đọc item và trường Project qua GraphQL rồi lọc theo tiêu chí đã xác định. Kiểm tra đủ dữ liệu trước khi chấp nhận lựa chọn `all`.
@@ -264,7 +262,7 @@ Sau khi agent viết tài liệu hoàn thành, spawn **agent BA Lead** (subagent
 
 Thực hiện quy trình review chuẩn:
 - Kiểm tra cấu trúc đủ 4 mục (Yêu cầu nghiệp vụ / Giải pháp sơ bộ / Giải pháp chi tiết / Ảnh hưởng)
-- Đọc skill ba-quality-rules và đối chiếu với bộ quy tắc tiện dụng chung AMIS Chấm công
+- Đối chiếu `BA_QUALITY_RULES_FILE` nếu dự án có cấu hình, cùng các quy tắc liên quan của `ba-quality-rules`.
 - Nếu thiếu → bổ sung trực tiếp vào file, ghi chú [BA Lead bổ sung] cho những phần đã thêm
 - Nếu đạt → xác nhận "Tài liệu đã đạt chất lượng"
 

@@ -1,1 +1,5 @@
 .vscode
+/.env
+.agents/jira.env
+.claude/jira-tfs.env
+.agents/jira-tfs.env

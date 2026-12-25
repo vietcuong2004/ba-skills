@@ -51,6 +51,8 @@ Vui lòng cung cấp nội dung mô tả cần ghi vào PBI #{ID}.
 
 Gọi GitHub Issues REST API để kiểm tra PBI có tồn tại và lấy thông tin cơ bản:
 
+Từ gốc dự án, dùng `python .claude/skills/_shared/project_env.py -- bash` để nạp `.env` cho các lệnh bên dưới. Khi đầu vào chỉ có số Issue, dùng `REPO` từ môi trường hoặc `.env`. URL Issue và `owner/repo#number` xác định repository cho lần chạy.
+
 ```bash
 endpoint="repos/$REPO/issues/$NUMBER"
 CURRENT_ISSUE_FILE=$(mktemp)

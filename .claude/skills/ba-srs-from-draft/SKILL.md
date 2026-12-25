@@ -29,7 +29,7 @@ metadata:
 **Mục tiêu:**
 1. Nhận giải pháp sơ bộ (+ thiết kế nếu có)
 2. Phân tích code hiện tại để chi tiết hóa giải pháp
-3. Đảm bảo đúng quy tắc tiện dụng chung AMIS Chấm công
+3. Đảm bảo đúng quy tắc tiện dụng áp dụng cho dự án
 4. Xuất tài liệu PBI bàn giao hoàn chỉnh, Dev implement không cần hỏi lại
 
 ---
@@ -109,6 +109,8 @@ Module: [danh sách module liên quan]
 **Mục tiêu:** Đảm bảo giải pháp chi tiết không thiếu sót các quy tắc tiện dụng chung trước khi viết tài liệu bàn giao.
 
 **Đọc skill đầy đủ:** `.claude/skills/ba-quality-rules/SKILL.md`
+
+Nếu `.env` hoặc môi trường có `BA_QUALITY_RULES_FILE`, dùng tài liệu đó làm quy tắc riêng của dự án. Có thể nạp biến từ gốc dự án bằng `python .claude/skills/_shared/project_env.py -- bash`.
 
 **Đối chiếu giải pháp chi tiết với từng nhóm quy tắc:**
 

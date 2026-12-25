@@ -1,6 +1,6 @@
 # Bộ skill BA — Từ yêu cầu đến tài liệu bàn giao
 
-Bộ 10 skill hỗ trợ Business Analyst (BA) trong quá trình phát triển phần mềm: tìm hiểu nghiệp vụ hiện có, phân tích yêu cầu, thiết kế giải pháp, kiểm tra chất lượng và viết tài liệu bàn giao cho đội phát triển.
+Bộ 11 skill hỗ trợ Business Analyst (BA) trong quá trình phát triển phần mềm: tìm hiểu nghiệp vụ hiện có, phân tích yêu cầu, thiết kế giải pháp, kiểm tra chất lượng và viết tài liệu bàn giao cho đội phát triển.
 
 **Bắt đầu tại [Hướng dẫn cài skill cho Claude Code, Codex, Antigravity và kết nối JIRA, GitHub Issues/Projects](SETUP.md).**
 
@@ -34,7 +34,7 @@ Ví dụ, Issue YCPT `#42` có thể dẫn tới hai PBI `#51` và `#52` trong c
 
 ## Dùng với Codex, Antigravity và Claude Code
 
-Bản gốc của 10 skill nằm trong `.agents/skills/` để Codex và Antigravity đọc trực tiếp. Script cài đặt chép bản đầy đủ vào `.claude/skills/` cho Claude Code.
+Bản gốc của 11 skill nằm trong `.agents/skills/` để Codex và Antigravity đọc trực tiếp. Script cài đặt chép bản đầy đủ vào `.claude/skills/` cho Claude Code.
 
 | Công cụ | Thư mục công cụ tự đọc trong dự án | Ví dụ gọi skill |
 |---|---|---|
@@ -60,6 +60,7 @@ Quy ước nhận diện skill theo dự án được mô tả trong tài liệu
 | 8 | [ba-update-pbi](.agents/skills/ba-update-pbi/SKILL.md) | Cập nhật phần mô tả của PBI đã tồn tại trên GitHub Issues. | ID PBI và nội dung mô tả mới hoặc tài liệu cần dùng. | Phần mô tả được cập nhật, link kiểm tra và kết quả thực hiện. |
 | 9 | [ba-full-pbi](.agents/skills/ba-full-pbi/SKILL.md) | Hoàn thiện một PBI có sẵn: lấy nội dung → phân tích → viết tài liệu → review → đề nghị cập nhật lại PBI. | ID PBI có nội dung đủ để phân tích. | Tài liệu bàn giao hoàn chỉnh gắn với PBI và nội dung cập nhật sau khi xác nhận. |
 | 10 | [ba-github-ycpt](.agents/skills/ba-github-ycpt/SKILL.md) | Lấy danh sách YCPT từ GitHub Projects để cập nhật tình hình và phân tích yêu cầu khi dự án chưa có Jira. | URL Project YCPT, tiêu chí lọc và mã Issue được chọn. | Giải pháp dự kiến và SRS. PBI được tạo sau khi xác nhận và có link về YCPT nguồn. |
+| 11 | [misa-jira](.agents/skills/misa-jira/SKILL.md) | Đọc một issue Jira MISA và viết giải pháp sơ bộ khi được yêu cầu. | Mã hoặc URL issue. | Chi tiết issue hoặc bản đề xuất gồm **Khó khăn**, **Nhu cầu KH** và **Giải pháp sơ bộ**. |
 
 ## Chuẩn bị theo dự án
 
@@ -68,9 +69,9 @@ Quy ước nhận diện skill theo dự án được mô tả trong tài liệu
 - **Nguồn thông tin:** source code, tài liệu hiện trạng, yêu cầu khách hàng và thiết kế giao diện nếu có.
 - **Tiêu chuẩn chất lượng:** quy tắc giao diện, nhập liệu, phân quyền, thông báo và các ngoại lệ đã thống nhất.
 - **Nơi lưu tài liệu:** thư mục đầu ra, quy tắc đặt tên và cách quản lý phiên bản.
-- **Tích hợp tùy chọn:** kết nối JIRA (biến `JIRA_URL`, `JIRA_CRED` trong môi trường hoặc `.agents/jira.env`) và GitHub CLI (`gh`) với quyền trên repository và Project đích khi sử dụng các skill tương ứng.
+- **Tích hợp tùy chọn:** dùng [`.env.example`](.env.example) để cấu hình Jira, GitHub Projects và quy tắc chất lượng trong `.env` ở gốc dự án. Các thao tác GitHub dùng GitHub CLI (`gh`) đã xác thực.
 
-Trước khi áp dụng vào dự án mới, đối chiếu các giá trị được đặt sẵn trong từng `SKILL.md`: đường dẫn source code, bộ quy tắc, bộ lọc, trường dữ liệu, repository (`owner/repo`), chủ sở hữu và số GitHub Project, trường Iteration và Priority và nơi lưu kết quả. Điều chỉnh các giá trị này theo dự án đích trong một bước cấu hình riêng.
+Trước khi áp dụng vào dự án mới, điền cấu hình kết nối, bộ lọc, trường Jira và GitHub Project trong `.env` theo [file mẫu](.env.example). Cung cấp đường dẫn source code và nơi lưu kết quả trong prompt khi cần.
 
 Các luồng tổng hợp dùng agent BA, BA Lead và công cụ gửi thông báo khi môi trường có hỗ trợ. Nếu thiếu agent chuyên trách, thực hiện lần lượt bước viết và bước rà soát, ghi rõ khi người viết tự rà soát. Nếu thiếu công cụ gửi, hiển thị thông báo bàn giao để BA chuyển cho người phụ trách phát triển.
 
@@ -93,17 +94,21 @@ Nguồn thông tin: [source code hoặc tài liệu]
 
 Luồng này phù hợp khi muốn xem xét kết quả ở từng giai đoạn. Dùng tài liệu đầu ra của bước trước làm đầu vào cho bước tiếp theo.
 
-**Bỏ qua bước 1 nếu đã có yêu cầu trực tiếp. Sau bước 5, chọn bước 6 khi cần tạo PBI mới hoặc bước 7 khi cần cập nhật PBI có sẵn. Có thể kết thúc ở bước 5 nếu chỉ cần tài liệu.**
+**Chọn một cách lấy yêu cầu ở bước 1.** Nếu đã có nội dung yêu cầu từ nguồn khác, bắt đầu ở bước 2. Sau bước 5, có thể kết thúc với tài liệu SRS, chọn bước 6 để tạo PBI mới hoặc chọn bước 7 để cập nhật PBI có sẵn.
 
 | STT | Dùng skill nào | Prompt dùng skill đó như thế nào | Output là gì |
 |---|---|---|---|
-| 1 | `ba-jira` hoặc `ba-github-ycpt` | Dùng `/ba-jira` khi YCPT nằm trên Jira. Khi YCPT nằm trên GitHub, dùng `/ba-github-ycpt Lấy YCPT đã làm rõ, chưa có giải pháp từ [URL Project YCPT]. Chờ tôi chọn mã.`<br>Chọn **không** ở bước tạo PBI nếu muốn tiếp tục theo từng bước trong bảng này. | Danh sách yêu cầu và tài liệu giải pháp sơ bộ cho các mã được chọn. |
+| 1a | [`misa-jira`](.agents/skills/misa-jira/SKILL.md) — đã có mã hoặc URL Jira MISA | Dùng `/misa-jira ASSET-5503` để đọc issue. Dùng `/misa-jira ASSET-5503 viết giải pháp sơ bộ` để soạn đề xuất. Có thể thay mã bằng URL issue. | Chi tiết issue hoặc đề xuất ba mục **1. Khó khăn**, **2. Nhu cầu KH**, **3. Giải pháp sơ bộ**. |
+| 1b | `ba-jira` — cần lấy danh sách YCPT từ Jira | Dùng `/ba-jira` để lấy danh sách theo bộ lọc đã cấu hình và chọn mã cần phân tích. Chọn **không** khi được hỏi tạo PBI nếu muốn tiếp tục theo bảng này. | Danh sách yêu cầu và tài liệu giải pháp sơ bộ cho các mã được chọn. |
+| 1c | `ba-github-ycpt` — cần lấy danh sách YCPT từ GitHub | `/ba-github-ycpt Lấy YCPT đã làm rõ, chưa có giải pháp từ [URL Project YCPT]. Chờ tôi chọn mã.`<br>Chọn **không** khi được hỏi tạo PBI nếu muốn tiếp tục theo bảng này. | Danh sách yêu cầu và tài liệu giải pháp sơ bộ cho các mã được chọn. |
 | 2 | `ba-analyze-existing` | `/ba-analyze-existing Phân tích nghiệp vụ hiện có liên quan đến [yêu cầu hoặc tính năng]. Phạm vi: [module/chức năng]. Nguồn thông tin: [source code/tài liệu]. Làm rõ luồng người dùng, quy tắc, dữ liệu và các nhánh xử lý.` | Tài liệu hiện trạng và bằng chứng từ code; những điểm chưa tìm thấy được ghi rõ. |
 | 3 | `ba-solution-design` | `/ba-solution-design Dựa trên [tài liệu hiện trạng], thiết kế giải pháp cho [yêu cầu]. Mục tiêu: [kết quả mong muốn]. Người dùng: [các vai trò]. Ràng buộc: [quy tắc cần tuân thủ]. Xác định GAP, phạm vi thay đổi, luồng mới và các trường hợp cần đáp ứng.` | Tài liệu giải pháp nghiệp vụ, quy tắc xử lý, phân quyền, các trường hợp biên và câu hỏi cần xác nhận. |
 | 4 | `ba-quality-rules` | `/ba-quality-rules Rà soát [tài liệu giải pháp] theo các quy tắc áp dụng cho dự án. Đối chiếu hiển thị dữ liệu, nhập liệu, validate, thông báo, phân quyền và ảnh hưởng liên quan. Bổ sung phần còn thiếu, ghi rõ ngoại lệ và kết quả kiểm tra.` | Giải pháp được rà soát, nội dung bổ sung và kết quả checklist chất lượng. |
 | 5 | `ba-write-srs` | `/ba-write-srs Viết tài liệu bàn giao cho [tính năng] từ [giải pháp đã kiểm tra]. Loại yêu cầu: [chức năng/báo cáo]. Thông tin nghiệp vụ: [tài liệu nguồn]. Thiết kế: [link hoặc chưa có]. Lưu tại [đường dẫn file SRS]. Hỏi lại những thông tin cần làm rõ.` | Tài liệu PBI/SRS hoàn chỉnh; với báo cáo có thêm file đặc tả báo cáo theo mẫu skill. |
 | 6 | `ba-insert-pbi` — chưa có PBI | `/ba-insert-pbi Tạo PBI mới cho [tính năng]. Tiêu đề: [tiêu đề]. Sprint: [sprint]. Dùng [file SRS] làm nội dung mô tả. Thêm Issue vào GitHub Project đã cấu hình, gán sprint và độ ưu tiên và hiển thị preview trước khi tạo.` | Sau khi xác nhận: Issue mới trong Project, số Issue và link kiểm tra. |
 | 7 | `ba-update-pbi` — đã có PBI | `/ba-update-pbi [owner/repo#number] Dùng nội dung [file SRS] để cập nhật phần mô tả. Hiển thị preview để tôi xác nhận trước khi ghi.` | Sau khi xác nhận: phần mô tả mới trên PBI đã chọn và link kiểm tra kết quả. |
+
+Với `misa-jira`, có thể dừng sau khi đã có đề xuất ba mục. Nếu cần tài liệu bàn giao, dùng đề xuất làm đầu vào cho bước 2 hoặc chuyển thẳng sang luồng `ba-srs-from-draft` bên dưới.
 
 Tài liệu bàn giao theo `ba-write-srs` có 4 mục chính: **Mục đích → Yêu cầu nghiệp vụ → Giải pháp phần mềm và chức năng/nghiệp vụ bị ảnh hưởng → Yêu cầu hiệu năng, bảo mật**. Phần giải pháp trình bày thiết kế, giải pháp sơ bộ, giải pháp chi tiết và ảnh hưởng.
 
